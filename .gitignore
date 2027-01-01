@@ -476,3 +476,7 @@ uwp-project/Assets/ui_art
 /tmp/
 /compile_commands.json
 /tools/tmp
+
+# Diablo and Hellfire manuals: optional, and not ours to redistribute
+/assets/data/manual_*.man
+__pycache__/

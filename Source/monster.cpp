@@ -57,6 +57,7 @@
 #include "function_ref.hpp"
 #include "game_mode.hpp"
 #include "headless_mode.hpp"
+#include "hellspawn_quests.hpp"
 #include "inv.h"
 #include "items.h"
 #include "levels/crypt.h"
@@ -599,6 +600,12 @@ std::expected<void, std::string> PlaceQuestMonsters()
 		}
 	} else if (setlvlnum == SL_SKELKING) {
 		RETURN_IF_ERROR(PlaceUniqueMonst(UniqueMonsterType::SkeletonKing, 0, 0));
+	} else if (setlvlnum == SL_BUTCHERLAIR) {
+		RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::Butcher, PLACE_UNIQUE));
+		RETURN_IF_ERROR(PlaceUniqueMonst(UniqueMonsterType::Butcher, 0, 0));
+	} else if (setlvlnum == SL_FOREST) {
+		// Andariel appears later, but her graphics are loaded with the level.
+		RETURN_IF_ERROR(AddMonsterType(MT_SUCCUBUS, PLACE_UNIQUE));
 	} else if (setlvlnum == SL_VILEBETRAYER) {
 		RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::Lazarus, PLACE_UNIQUE));
 		RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::RedVex, PLACE_UNIQUE));
@@ -3347,7 +3354,7 @@ std::expected<void, std::string> PrepareUniqueMonst(Monster &monster, UniqueMons
 	monster.reducePlayerMaxMana = uniqueMonsterData.reducePlayerMaxMana;
 	monster.resistance = uniqueMonsterData.mMagicRes;
 	monster.talkMsg = uniqueMonsterData.mtalkmsg;
-	if (monsterType == UniqueMonsterType::HorkDemon)
+	if (monsterType == UniqueMonsterType::HorkDemon || (setlevel && setlvlnum == SL_BUTCHERLAIR))
 		monster.lightId = NO_LIGHT;
 	else
 		monster.lightId = AddLight(monster.position.tile, 3);
@@ -3790,6 +3797,22 @@ Monster *AddMonster(Point position, Direction dir, size_t typeIndex, bool inMap)
 	return nullptr;
 }
 
+bool SpawnUniqueMonster(Point position, UniqueMonsterType uniqueType)
+{
+	if (uniqueType == UniqueMonsterType::None)
+		return false;
+	const UniqueMonsterData &data = UniqueMonstersData[static_cast<size_t>(uniqueType)];
+	const size_t typeIndex = GetMonsterTypeIndex(data.mtype);
+	if (typeIndex == LevelMonsterTypeCount)
+		return false;
+	Monster *monster = AddMonster(position, Direction::South, typeIndex, true);
+	if (monster == nullptr)
+		return false;
+	// Corpse slots for uniques are only assigned while loading a level, so share the one of the monster type.
+	monster->corpseId = monster->type().corpseId;
+	return PrepareUniqueMonst(*monster, uniqueType, 0, 0, data).has_value();
+}
+
 void SpawnMonster(Point position, Direction dir, size_t typeIndex)
 {
 	if (ActiveMonsterCount >= MaxMonsters)
@@ -4027,6 +4050,7 @@ void MonsterDeath(Monster &monster, Direction md, bool sendmsg)
 	M_ClearSquares(monster);
 	monster.occupyTile(monster.position.tile, false);
 	CheckQuestKill(monster, sendmsg);
+	CheckAndarielKill(monster);
 	M_FallenFear(monster.position.tile);
 	if (IsAnyOf(monster.type().type, MT_NACID, MT_RACID, MT_BACID, MT_XACID, MT_SPIDLORD))
 		AddMissile(monster.position.tile, { 0, 0 }, Direction::South, MissileID::AcidPuddle, TARGET_PLAYERS, monster, monster.intelligence + 1, 0);

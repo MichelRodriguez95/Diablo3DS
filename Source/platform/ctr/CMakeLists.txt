@@ -49,7 +49,11 @@ find_library(CTR_MBEDX509 mbedx509 REQUIRED)
 find_library(CTR_MBEDCRYPTO mbedcrypto REQUIRED)
 target_include_directories(libdevilutionx_ctr PRIVATE "${PROJECT_SOURCE_DIR}/3rdParty/jsmn")
 target_link_libraries(libdevilutionx_ctr PUBLIC CURL::libcurl ${CTR_MBEDTLS} ${CTR_MBEDX509} ${CTR_MBEDCRYPTO} 3ds::zlib)
-execute_process(COMMAND git -c "safe.directory=${PROJECT_SOURCE_DIR}" rev-parse HEAD WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" OUTPUT_VARIABLE CTR_BUILD_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND git -c "safe.directory=${PROJECT_SOURCE_DIR}" rev-parse HEAD WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" OUTPUT_VARIABLE CTR_BUILD_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT CTR_BUILD_COMMIT)
+  # Source downloaded without its git history.
+  set(CTR_BUILD_COMMIT "unknown")
+endif()
 target_compile_definitions(libdevilutionx_ctr PRIVATE CTR_BUILD_COMMIT="${CTR_BUILD_COMMIT}")
 
 file(STRINGS "${PROJECT_SOURCE_DIR}/PORT_VERSION" CTR_PORT_VERSION LIMIT_COUNT 1)

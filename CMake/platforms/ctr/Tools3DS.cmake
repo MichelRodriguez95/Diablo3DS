@@ -317,6 +317,7 @@ function(__add_ncch_banner target IMAGE SOUND)
     endif()
     add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${target}
                         COMMAND ${BANNERTOOL} makebanner -o ${CMAKE_CURRENT_BINARY_DIR}/${target} ${IMG_PARAM} ${SND_PARAM}
+                        COMMAND python3 ${PROJECT_SOURCE_DIR}/tools/align_3ds_banner.py ${CMAKE_CURRENT_BINARY_DIR}/${target}
                         WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
                         DEPENDS ${IMAGE} ${SOUND}
                         VERBATIM

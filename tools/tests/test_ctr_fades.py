@@ -47,13 +47,15 @@ PREFIX=r'''
 #include "platform/ctr/display.hpp"
 #include "platform/ctr/world_surface.hpp"
 using namespace devilution;
-std::array<uint8_t,400*240*3> left{},right{},bottom{};
-bool gspHasGpuRight() { return true; } void gfxSet3D(bool) {}
-u8 *gfxGetFramebuffer(gfxScreen_t s,gfx3dSide_t eye,u16 *,u16 *) { return s==GFX_BOTTOM?bottom.data():eye==GFX_RIGHT?right.data():left.data(); }
-GSPGPU_FramebufferFormat gfxGetScreenFormat(gfxScreen_t) { return GSP_BGR8_OES; }
+std::array<uint16_t,800*240> left{},bottom{};
+bool gspHasGpuRight() { return true; } void gfxSet3D(bool) {} void gfxSetWide(bool) {}
+bool gspIsPresentPending(unsigned) { return false; } void svcSleepThread(s64) {}
+Result APT_CheckNew3DS(bool *v) { *v=false; return 0; }
+u8 *gfxGetFramebuffer(gfxScreen_t s,gfx3dSide_t,u16 *,u16 *) { return reinterpret_cast<u8 *>(s==GFX_BOTTOM?bottom.data():left.data()); }
+GSPGPU_FramebufferFormat gfxGetScreenFormat(gfxScreen_t) { return GSP_RGB565_OES; }
 void gfxSetScreenFormat(gfxScreen_t, GSPGPU_FramebufferFormat) {}
 void GSPGPU_FlushDataCache(const void *, u32) {}
-void gfxFlushBuffers() {} void gspWaitForVBlank() {} void gfxScreenSwapBuffers(gfxScreen_t,bool) {}
+void gfxFlushBuffers() {} void gfxScreenSwapBuffers(gfxScreen_t,bool) {}
 bool C3D_FrameBegin(int) { return true; } void C3D_FrameEnd(int) {}
 float osGet3DSliderState() { return 0; }
 uint32_t SDL_GetTicks() { static uint32_t t=0; return t+=10; } void SDL_Delay(int) {}
@@ -73,7 +75,7 @@ void RenderPresent() {
     ++presents; check(CTR_PresentFrame(canvas.surface));
     // Index 2 has an orange palette color; index 10 is the world.
     // Each palette-only frame must sample index 10, never expose index 2.
-    check(left[0]==20 && left[1]==180 && left[2]==10);
+    check(left[0]==((10>>3)<<11 | (180>>2)<<5 | (20>>3)));
 }
 '''
 SUFFIX=r'''
@@ -82,7 +84,7 @@ int main() {
     system_palette[2]={200,100,50,0}; system_palette[10]={10,180,20,0};
     SystemPaletteUpdated(); CTR_ConfigureFramePresenter(true);
     CtrWorldBeginFrame(canvas);
-    std::memset(CtrWorldSurface().at(0,0),10,640*240);
+    std::memset(CtrWorldSurface().at(0,0),10,CtrWorldWidth()*CtrWorldHeight());
     RenderPresent(); // Consumes the initial one-shot scene.
     const int initial=presents;
     PaletteFadeIn(8,system_palette); PaletteFadeOut(8,system_palette);
@@ -92,7 +94,7 @@ int main() {
     CtrWorldRepeatFrame(); CtrWorldClearFrame();
     std::fill(canvas.data.begin(),canvas.data.end(),2);
     CtrWorldRepeatFrame(); check(CTR_PresentFrame(canvas.surface));
-    check(left[0]==50 && left[1]==100 && left[2]==200);
+    check(left[0]==((200>>3)<<11 | (100>>2)<<5 | (50>>3)));
 }
 '''
 with tempfile.TemporaryDirectory() as directory:
@@ -101,6 +103,6 @@ with tempfile.TemporaryDirectory() as directory:
         p=tmp/name; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(content)
     cpp=tmp/'fades.cpp'; exe=tmp/'fades'
     cpp.write_text(PREFIX+function(palette,'void PaletteFadeIn(')+function(palette,'void PaletteFadeOut(')+SUFFIX)
-    subprocess.run([os.environ.get('CXX','c++'),'-std=c++17','-DUSE_SDL1','-D__3DS__','-I'+str(tmp),'-I'+str(ROOT/'Source'),str(cpp),str(ROOT/'Source/platform/ctr/display.cpp'),str(ROOT/'Source/platform/ctr/world_surface.cpp'),'-o',str(exe)],check=True)
+    subprocess.run([os.environ.get('CXX','c++'),'-std=c++17','-pthread','-fsanitize=address,undefined','-DUSE_SDL1','-D__3DS__','-I'+str(tmp),'-I'+str(ROOT/'Source'),str(cpp),str(ROOT/'Source/platform/ctr/display.cpp'),str(ROOT/'Source/platform/ctr/world_surface.cpp'),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
 print('PASS: production fade frames retain the world; cleared UI never reuses it')

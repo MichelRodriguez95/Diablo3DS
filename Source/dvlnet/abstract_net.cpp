@@ -11,7 +11,13 @@
 #include "dvlnet/protocol_zt.h"
 #endif
 
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+#include "dvlnet/base_protocol.h"
+#include "dvlnet/protocol_uds.h"
+#endif
+
 #ifndef DISABLE_TCP
+#include "dvlnet/hellsgate_client.h"
 #include "dvlnet/tcp_client.h"
 #endif
 #endif
@@ -29,11 +35,22 @@ std::unique_ptr<abstract_net> abstract_net::MakeNet(provider_t provider)
 		return std::make_unique<cdwrap>([]() {
 			return std::make_unique<tcp_client>();
 		});
+	case SELCONN_ONLINE:
+		return std::make_unique<cdwrap>([]() {
+			return std::make_unique<hellsgate_client>();
+		});
 #endif
 #ifndef DISABLE_ZERO_TIER
 	case SELCONN_ZT:
 		return std::make_unique<cdwrap>([]() {
 			return std::make_unique<base_protocol<protocol_zt>>();
+		});
+#endif
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+	// Local wireless takes the place of ZeroTier.
+	case SELCONN_ZT:
+		return std::make_unique<cdwrap>([]() {
+			return std::make_unique<base_protocol<protocol_uds>>();
 		});
 #endif
 	case SELCONN_LOOPBACK:

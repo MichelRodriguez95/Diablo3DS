@@ -33,12 +33,12 @@ TRAVERSAL = r'''
 using namespace devilution;
 constexpr int TILE_WIDTH=64,TILE_HEIGHT=32,MAXDUNX=112,MAXDUNY=112;
 int MicroTileLen=16;
-struct Surface { std::array<uint8_t,400*240> pixels{}; };
+struct Surface { std::array<uint8_t,CtrWorldWidth()*CtrWorldHeight()> pixels{}; };
 struct Lightmap {};
 bool InDungeonBounds(Point p) {return p.x>=0 && p.y>=0 && p.x<MAXDUNX && p.y<MAXDUNY;}
 bool IsWall(Point) {return false;}
 bool IsTileNotSolid(Point) {return true;}
-int GetViewportWidth() {return 400;}
+int GetViewportWidth() {return CtrWorldWidth();}
 Point actor;
 void DrawDungeon(const Surface &out, const Lightmap &,Point tile,Point target) {
     if(tile!=actor) return;
@@ -46,8 +46,8 @@ void DrawDungeon(const Surface &out, const Lightmap &,Point tile,Point target) {
     // coordinates, so clipping must preserve the visible sprite's phase.
     for(int y=0;y<96;++y) for(int x=0;x<96;++x) {
         int dx=target.x-48+x,dy=target.y-y;
-        if(dx>=0 && dx<400 && dy>=0 && dy<240)
-            const_cast<Surface&>(out).pixels[dy*400+dx]=uint8_t(1+(x+y)%254);
+        if(dx>=0 && dx<CtrWorldWidth() && dy>=0 && dy<CtrWorldHeight())
+            const_cast<Surface&>(out).pixels[dy*CtrWorldWidth()+dx]=uint8_t(1+(x+y)%254);
     }
 }
 void check(bool ok) {if(!ok) {std::fprintf(stderr,"town edge regression\n");std::abort();}}
@@ -57,7 +57,7 @@ int main() {
     // Every tile/camera phase, including stationary and moving camera offsets.
     // Compare the normal traversal with a deliberately generous reference.
     for(int shift=-64;shift<=64;++shift) {
-        const int start=-56+shift,columns=(400-start+63)/64;
+        const int start=-56+shift,columns=(CtrWorldWidth()-start+63)/64;
         const Point origin{40,40};
         for(int row:{0,1,2,3}) {
             Point rowOrigin=origin;
@@ -93,7 +93,7 @@ using OwnedSurface=Surface;
 '''
 DISPLAY_STUB = r'''#pragma once
 namespace devilution {
-struct CtrWorldFrame { const unsigned char *pixels; int pitch; const unsigned char *right; int rightPitch; };
+struct CtrWorldFrame { const unsigned char *pixels; int pitch; bool isPanel=false; };
 void CTR_SetWorldFrame(const CtrWorldFrame &);
 void CTR_RepeatBottomFrame();
 }
@@ -116,14 +116,16 @@ int main(){
         std::fill(world.pixels.begin(),world.pixels.end(),0xAC);
         std::fill(ui.pixels.begin(),ui.pixels.end(),0xBD);
         CtrWorldBeginFrame(ui);
+        for(int y=0;y<CtrWorldHeight();++y) {
+            for(int x=0;x<CtrWorldWidth();++x) check(*world.at(x,y)==0);
+            for(int x=CtrWorldWidth();x<world.pitch();++x) check(*world.at(x,y)==0xAC);
+        }
         for(int y=0;y<240;++y) {
-            for(int x=0;x<400;++x) check(*world.at(x,y)==0);
-            for(int x=400;x<world.pitch();++x) check(*world.at(x,y)==0xAC);
             for(int x=0;x<640;++x) check(*ui.at(x,y)==CtrWorldKeyIndex);
             for(int x=640;x<ui.pitch();++x) check(*ui.at(x,y)==0xBD);
         }
         check(*ui.at(0,240)==0xBD);
-        check(frame.pixels==world.begin() && frame.pitch==world.pitch());
+        check(frame.pixels==world.begin() && frame.pitch==world.pitch() && !frame.isPanel);
         // Repeat/palette-only frames must preserve the last rendered scene.
         *world.at(399,120)=77;
         CtrWorldRepeatFrame(); check(*world.at(399,120)==77);

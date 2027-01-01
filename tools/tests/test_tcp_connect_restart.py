@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 
+from dependency_paths import dependency
+
 source = Path('Source/dvlnet/tcp_client.cpp').read_text()
 start = source.index('std::expected<void, PacketError> tcp_client::poll()')
 end = source.index('\nvoid tcp_client::HandleReceive', start)
@@ -70,6 +72,6 @@ with tempfile.TemporaryDirectory() as directory:
     cpp, binary = root/'test.cpp', root/'test'
     cpp.write_text(code)
     subprocess.run(['c++', '-std=c++23', '-pthread', '-fsanitize=address,undefined',
-                    '-I'+str(Path(sys.argv[1])/'asio/include'), str(cpp), '-o', str(binary)], check=True)
+                    '-I'+str(dependency('asio')/'asio/include'), str(cpp), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True, timeout=10)
 print('PASS: real TCP loopback sends and receives after async_connect exhausts ASIO (ASan/UBSan)')

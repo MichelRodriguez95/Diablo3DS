@@ -22,8 +22,10 @@ struct CtrWorldFrame {
 	/** @brief First pixel of the 8-bit world buffer. */
 	const uint8_t *pixels;
 	int pitch;
-	const uint8_t *rightPixels;
-	int rightPitch;
+	/** @brief A 400x240 panel instead of the CtrWorldWidth() x CtrWorldHeight() camera view. */
+	bool isPanel = false;
+	/** @brief An opaque 800x240 page, one pixel for each pixel of the wide screen. Hides the UI layer. */
+	bool isWide = false;
 };
 
 /** @brief Sets the world for the next present only. A null pixels pointer cancels any pending scene. */
@@ -48,6 +50,8 @@ struct CtrHudOverlay {
 void CTR_SetHudOverlay(const CtrHudOverlay &overlay);
 void CTR_ConfigureFramePresenter(bool dualScreen);
 bool CTR_PresentFrame(const SDL_Surface *surface);
+/** @brief Waits for the worker to finish with the top screen. Call before closing the display. */
+void CTR_WaitFramePresenter();
 void CTR_InvalidateFramePresenter();
 
 } // namespace devilution

@@ -64,4 +64,4 @@ def verify(elf_path, cia_path, three_dsx_path):
 
 if __name__ == "__main__":
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("build")
-    verify(build / "devil-3ds.elf.elf", build / "devil-3ds.cia", build / "devil-3ds.3dsx")
+    verify(build / "diablo3ds.elf.elf", build / "diablo3ds.cia", build / "diablo3ds.3dsx")

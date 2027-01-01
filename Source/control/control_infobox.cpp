@@ -8,7 +8,9 @@
 #ifdef __3DS__
 #include "platform/ctr/ui_geometry.hpp"
 #endif
+#include "automap.h"
 #include "controls/control_mode.hpp"
+#include "controls/game_controls.h"
 #include "engine/render/primitive_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "inv.h"
@@ -53,7 +55,7 @@ void PrintInfo(const Surface &out)
 		return;
 
 #ifdef __3DS__
-	Rectangle infoBox = CtrBottomInfoBox;
+	const Rectangle infoBox = SpellbookFlag ? CtrBottomInfoBox : CtrBottomTextBox;
 #else
 	Rectangle infoBox = InfoBoxRect;
 
@@ -65,7 +67,7 @@ void PrintInfo(const Surface &out)
 	const int boxWidth = infoBox.size.width;
 	const int boxHeight = infoBox.size.height;
 	const int horizontalPadding = 4;
-	const int verticalPadding = 4;
+	const int verticalPadding = boxHeight <= 32 ? 2 : 4;
 	const int maxLineWidth = std::max(20, boxWidth - (horizontalPadding * 2));
 	const int availableHeight = std::max(20, boxHeight - (verticalPadding * 2));
 
@@ -92,7 +94,9 @@ void PrintInfo(const Surface &out)
 
 	const int numLines = static_cast<int>(lines.size());
 	int lineGap = 4;
-	if (numLines <= 2)
+	if (boxHeight <= 32)
+		lineGap = 2;
+	else if (numLines <= 2)
 		lineGap = 8;
 	else if (numLines <= 4)
 		lineGap = 5;
@@ -505,6 +509,21 @@ void AddInfoBoxString(std::string &&str, bool floatingBox /*= false*/)
 		infoString = StrCat(infoString, "\n", str);
 }
 
+#ifdef __3DS__
+/** @brief Name and effect of a belt item, for the lower-screen text. */
+void SetBeltItemInfo(const Item &item)
+{
+	InfoString = item.getName();
+	InfoColor = item.getTextColor();
+	if (item._iIdentified)
+		PrintItemDetails(item);
+	else
+		PrintItemDur(item);
+	// The text band already shows it; a floating copy would cover the map.
+	FloatingInfoString = StringOrView {};
+}
+#endif
+
 void CheckPanelInfo()
 {
 	MainPanelFlag = false;
@@ -516,10 +535,8 @@ void CheckPanelInfo()
 		pcursinvitem = CheckInvHLight();
 		if (pcursinvitem >= INVITEM_BELT_FIRST && pcursinvitem < INVITEM_BELT_FIRST + MaxBeltItems) {
 			const Item &item = MyPlayer->SpdList[pcursinvitem - INVITEM_BELT_FIRST];
-			if (!item.isEmpty()) {
-				InfoString = item.getName();
-				InfoColor = item.getTextColor();
-			}
+			if (!item.isEmpty())
+				SetBeltItemInfo(item);
 		}
 		if (CheckXPBarInfo())
 			MainPanelFlag = true;
@@ -661,16 +678,37 @@ void DrawInfoBox(const Surface &out)
 			AddInfoBoxString(_("Right click to inspect"));
 		}
 	}
+#ifdef __3DS__
+	if (!SpellbookFlag) {
+		DrawHudMap(out, CtrBottomMapBox);
+		DrawHorizontalLine(out, { CtrBottomTextBox.position.x, CtrBottomTextBox.position.y - 1 }, CtrBottomTextBox.size.width, PAL16_YELLOW + 12);
+		FillRect(out, CtrBottomTextBox.position.x, CtrBottomTextBox.position.y, CtrBottomTextBox.size.width, CtrBottomTextBox.size.height, 0);
+	}
+#endif
+#ifdef __3DS__
+	if (InfoString.empty() && !SpellbookFlag && !invflag && CtrSelectedBeltSlot() >= 0) {
+		// Only for this drawing: the cursor owns InfoString.
+		SetBeltItemInfo(MyPlayer->SpdList[CtrSelectedBeltSlot()]);
+		PrintInfo(out);
+		InfoString = StringOrView {};
+		InfoColor = UiFlags::ColorWhite;
+		ShowGameStartHint = false;
+		return;
+	}
+#endif
 	if (!InfoString.empty())
 		PrintInfo(out);
 #ifdef __3DS__
 	if (!InfoString.empty() || IsLeftPanelOpen() || IsRightPanelOpen()
 	    || SDL_GetTicks() - GameStartHintTime >= 10000)
 		ShowGameStartHint = false;
-	if (InfoString.empty() && ShowGameStartHint)
-		DrawString(out, _("(SELECT): Inventory\n(START): Menu"), CtrBottomInfoBox,
+	if (InfoString.empty() && ShowGameStartHint) {
+		// Two short lines at a time: a longer one would be cut in the middle of a word.
+		const std::string_view hint = SDL_GetTicks() - GameStartHintTime < 5000 ? _("SELECT: Inventory\nSTART: Menu") : _("Touch the map\nto zoom");
+		DrawString(out, WordWrapString(hint, CtrBottomTextBox.size.width, GameFont12, 0), CtrBottomTextBox,
 		    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::KerningFitSpacing,
-		      .spacing = 1, .lineHeight = 18 });
+		      .spacing = 0, .lineHeight = 14 });
+	}
 #endif
 }
 

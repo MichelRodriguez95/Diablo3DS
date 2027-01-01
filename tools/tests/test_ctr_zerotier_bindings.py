@@ -4,7 +4,9 @@ Usage: test_ctr_zerotier_bindings.py PATH_TO_PATCHED_LIBZT
 """
 from pathlib import Path
 import os, subprocess, sys, tempfile
-p=Path(sys.argv[1])/'ext/ZeroTierOne/osdep/Binder.hpp';source=p.read_text()
+
+from dependency_paths import dependency
+p=dependency('libzt')/'ext/ZeroTierOne/osdep/Binder.hpp';source=p.read_text()
 method=source[source.index('template <typename PHY_HANDLER_TYPE, typename INTERFACE_CHECKER> void refresh'):source.index('\n\t/**\n\t * @return All currently bound')]
 prefix=r'''
 #include <cassert>

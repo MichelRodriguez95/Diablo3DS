@@ -660,7 +660,14 @@ void CheckRportal()
 			if (EntranceBoundaryContains(missile.position.tile, cursPosition)) {
 				trigflag = true;
 				InfoString = _("Portal to");
-				AddInfoBoxString(!setlevel ? _("The Unholy Altar") : _("level 15"));
+				if (setlevel && setlvlnum == SL_BUTCHERLAIR)
+					AddInfoBoxString(FormatRuntime(_("level {:d}"), Quests[Q_BUTCHER]._qlevel));
+				else if (!setlevel && currlevel == Quests[Q_BUTCHER]._qlevel)
+					AddInfoBoxString(_("Butcher's Lair"));
+				else if (setlevel && setlvlnum == SL_FOREST)
+					AddInfoBoxString(_("Hell"));
+				else
+					AddInfoBoxString(!setlevel ? _("The Unholy Altar") : _("level 15"));
 				cursPosition = missile.position.tile;
 			}
 		}

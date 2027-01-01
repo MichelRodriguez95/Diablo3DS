@@ -14,6 +14,7 @@
 #include "cursor.h"
 #include "diablo_msg.hpp"
 #include "game_mode.hpp"
+#include "hellspawn_quests.hpp"
 #include "multi.h"
 #include "utils/algorithm/container.hpp"
 #include "utils/format.hpp"
@@ -349,6 +350,11 @@ void InitVPTriggers()
 
 bool ForceTownTrig()
 {
+	if (IsForestEntrance(cursPosition)) {
+		InfoString = _("Entrance to the Forest");
+		cursPosition = { 10, 52 };
+		return true;
+	}
 	for (const uint16_t tileId : TownDownList) {
 		if (dPiece[cursPosition.x][cursPosition.y] == tileId) {
 			InfoString = _("Down to dungeon");
@@ -852,6 +858,13 @@ void CheckTrigForce()
 			break;
 		case SL_POISONWATER:
 			trigflag = ForcePWaterTrig();
+			break;
+		case SL_FOREST:
+			if (IsForestExit(cursPosition)) {
+				InfoString = _("Back to Town");
+				cursPosition = GetForestExit();
+				trigflag = true;
+			}
 			break;
 		default:
 			if (IsArenaLevel(setlvlnum))

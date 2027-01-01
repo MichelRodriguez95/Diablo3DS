@@ -8,6 +8,7 @@
 #endif
 #include "engine/load_file.hpp"
 #include "engine/palette.h"
+#include "hellspawn_quests.hpp"
 #include "levels/drlg_l1.h"
 #include "levels/drlg_l2.h"
 #include "levels/drlg_l3.h"
@@ -31,6 +32,8 @@ const char *const QuestLevelNames[] = {
 	N_("Maze"),
 	N_("Poisoned Water Supply"),
 	N_("Archbishop Lazarus' Lair"),
+	N_("Butcher's Lair"),
+	N_("Forest"),
 	N_("Church Arena"),
 	N_("Hell Arena"),
 	N_("Circle of Life Arena"),
@@ -153,6 +156,19 @@ std::expected<void, std::string> LoadSetMap()
 		SetMapTransparency("levels\\l1data\\vile1.dun");
 		LoadPaletteAndInitBlending("levels\\l1data\\l1_2.pal");
 		AddVileObjs();
+		InitNoTriggers();
+		break;
+	case SL_BUTCHERLAIR:
+		setlvltype = DTYPE_CATHEDRAL;
+		RETURN_IF_ERROR(LoadCustomMap("levels\\hellspawn\\butcher.dun", { 23, 30 }));
+		trigflag = false;
+		numtrigs = 1;
+		trigs[0].position = ButcherLairPortal;
+		trigs[0]._tmsg = WM_DIABRTNLVL;
+		break;
+	case SL_FOREST:
+		setlvltype = DTYPE_CATHEDRAL;
+		RETURN_IF_ERROR(LoadForest());
 		InitNoTriggers();
 		break;
 	case SL_ARENA_CHURCH:

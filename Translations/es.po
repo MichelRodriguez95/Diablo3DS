@@ -12132,6 +12132,1097 @@ msgstr "Runa de Piedra"
 msgid ","
 msgstr ","
 
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "A strong melee fighter, skilled with swords and shields."
+msgstr "Un fuerte luchador cuerpo a cuerpo, diestro con espadas y escudos."
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "A swift archer who strikes from a distance with deadly accuracy."
+msgstr "Una ágil arquera que ataca a distancia con puntería letal."
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "A master of magic who destroys enemies with powerful spells."
+msgstr "Un maestro de la magia que destruye a sus enemigos con poderosos hechizos."
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "A disciplined fighter, deadly with staves and bare hands."
+msgstr "Un luchador disciplinado, letal con bastones y con las manos desnudas."
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "A versatile adventurer, skilled with blades and magic."
+msgstr "Una aventurera versátil, diestra con las armas de filo y la magia."
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "A mighty warrior who overwhelms enemies with heavy weapons."
+msgstr "Un guerrero imponente que arrolla a sus enemigos con armas pesadas."
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "Hellfire · Press (Y) to delete"
+msgstr "Hellfire · Pulsa (Y) para borrar"
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "Press (Y) to delete"
+msgstr "Pulsa (Y) para borrar"
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "Press (Y) to create non-Hellfire character"
+msgstr "Pulsa (Y) para crear un personaje sin Hellfire"
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "Reset World"
+msgstr "Reiniciar mundo"
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "Reset World: change map layouts and respawn monsters. Your level, stats, items and spells stay."
+msgstr "Reiniciar mundo: cambia los mapas y hace reaparecer a los monstruos. Conservas nivel, atributos, objetos y hechizos."
+
+#: Source/DiabloUI/hero/selhero.cpp
+msgid "Delete character „{:s}“?"
+msgstr "¿Borrar el personaje «{:s}»?"
+
+#: Source/DiabloUI/mainmenu.cpp
+msgid "Credits"
+msgstr "Créditos"
+
+#: Source/DiabloUI/multi/selconn.cpp
+msgid "Multiplayer"
+msgstr "Multijugador"
+
+#: Source/DiabloUI/multi/selconn.cpp
+msgid "Joining ZeroTier network..."
+msgstr "Entrando en la red ZeroTier..."
+
+#: Source/DiabloUI/multi/selconn.cpp
+msgid "Connecting to ZeroTier..."
+msgstr "Conectando con ZeroTier..."
+
+#: Source/DiabloUI/multi/selconn.cpp
+msgid "ZeroTier network connection failed (error {})."
+msgstr "Falló la conexión a la red ZeroTier (error {})."
+
+#: Source/DiabloUI/multi/selconn.cpp
+msgid "ZeroTier is online, but the game network did not respond. Try again."
+msgstr "ZeroTier está conectado, pero la red del juego no respondió. Inténtalo de nuevo."
+
+#: Source/DiabloUI/multi/selconn.cpp
+msgid "ZeroTier did not respond. Check internet access or try another network."
+msgstr "ZeroTier no respondió. Comprueba el acceso a Internet o prueba otra red."
+
+#: Source/DiabloUI/multi/selconn.cpp
+msgid "Unable to start ZeroTier (error {})."
+msgstr "No se pudo iniciar ZeroTier (error {})."
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "The host is running the shareware edition."
+msgstr "El anfitrión usa la edición shareware."
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "You need to full version of the game to join this game."
+msgstr "Necesitas la versión completa del juego para unirte a esta partida."
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Create Private Game"
+msgstr "Crear partida privada"
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Host Game"
+msgstr "Crear partida local"
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "ZeroTier disconnected. Retry Multiplayer."
+msgstr "ZeroTier se ha desconectado. Vuelve a entrar en Multijugador."
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Unable to request public games."
+msgstr "No se pudieron solicitar las partidas públicas."
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Create a new private game that players can join with a Game ID."
+msgstr "Crea una partida privada a la que se puede entrar con un ID de partida."
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Host a new game on your local network that other players can join."
+msgstr "Crea una partida en tu red local a la que otros jugadores pueden unirse."
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Ping: {:d} ms (RELAYED)"
+msgstr "Ping: {:d} ms (INDIRECTO)"
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Ping: {:d} ms"
+msgstr "Ping: {:d} ms"
+
+#: Source/DiabloUI/multi/selgame.cpp
+msgid "Both players must be connected to the same Wi-Fi network."
+msgstr "Ambos jugadores deben estar conectados a la misma red Wi-Fi."
+
+#: Source/DiabloUI/progress.cpp
+msgid "Joining game..."
+msgstr "Entrando en la partida..."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Check GitHub for a newer Devil-3Ds release."
+msgstr "Busca en GitHub una versión más reciente de Devil-3Ds."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "3DS button layout and in-game controls."
+msgstr "Distribución de botones de la 3DS y controles del juego."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Game mode, gameplay tweaks and modifications."
+msgstr "Modo de juego, ajustes de jugabilidad y modificaciones."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Restores gameplay defaults. Keeps the selected game mode and installed extra mods."
+msgstr "Restaura los ajustes de jugabilidad. Conserva el modo de juego elegido y los mods adicionales instalados."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Choose a group of gameplay settings. B returns to Settings."
+msgstr "Elige un grupo de ajustes de jugabilidad. B vuelve a Ajustes."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Downloading update..."
+msgstr "Descargando actualización..."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Checking for updates..."
+msgstr "Buscando actualizaciones..."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Cancelling update..."
+msgstr "Cancelando actualización..."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Update"
+msgstr "Actualizar"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Controls"
+msgstr "Controles"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Reset to default"
+msgstr "Restaurar valores"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Download & Update (.3dsx)"
+msgstr "Descargar y actualizar (.3dsx)"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Download & Install Update"
+msgstr "Descargar e instalar actualización"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Player Controls"
+msgstr "Controles del jugador"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(A): Action / Attack / Talk"
+msgstr "(A): Acción / Atacar / Hablar"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(B): Cancel / Back"
+msgstr "(B): Cancelar / Volver"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(X): Cast Spell / Use Skill"
+msgstr "(X): Lanzar hechizo / Usar habilidad"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(Y): Cast Bound Spell / Skill"
+msgstr "(Y): Lanzar hechizo o habilidad asignada"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(L): Cast Bound Spell / Skill"
+msgstr "(L): Lanzar hechizo o habilidad asignada"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(R): Cast Bound Spell / Skill"
+msgstr "(R): Lanzar hechizo o habilidad asignada"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(Circle Pad): Move"
+msgstr "(Botón deslizante): Moverse"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(D-Pad Up): Open Inventory"
+msgstr "(Cruceta arriba): Abrir inventario"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(D-Pad Down): Show Map"
+msgstr "(Cruceta abajo): Mostrar mapa"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(D-Pad Left): Drink Potions 1-4"
+msgstr "(Cruceta izquierda): Beber pociones 1-4"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(D-Pad Right): Drink Potions 5-8"
+msgstr "(Cruceta derecha): Beber pociones 5-8"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(SELECT): Open Inventory"
+msgstr "(SELECT): Abrir inventario"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(START): In-Game Menu"
+msgstr "(START): Menú del juego"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Panels & Menus"
+msgstr "Paneles y menús"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(L) / (R): Switch panels / stack tabs"
+msgstr "(L) / (R): Cambiar de panel o pestaña"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(A): Pickup / Place"
+msgstr "(A): Coger / Colocar"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Hold (A): Use Item / Sell Item"
+msgstr "Mantener (A): Usar o vender objeto"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(Y): Drop Item from Inventory"
+msgstr "(Y): Soltar objeto del inventario"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Spells & Skills: (A) to Bind"
+msgstr "Hechizos y habilidades: (A) para asignar"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "(B): Close Panel"
+msgstr "(B): Cerrar panel"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "A newer release is available."
+msgstr "Hay una versión más reciente disponible."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "No newer release. This build is up to date."
+msgstr "No hay versiones nuevas. Esta versión está al día."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Different release branch. Check GitHub for details."
+msgstr "Es otra rama de versiones. Consulta los detalles en GitHub."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Update failed."
+msgstr "La actualización ha fallado."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Update cancelled."
+msgstr "Actualización cancelada."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "CIA saved to sdmc:/cias/devil-3ds.cia\nInstall it using FBI."
+msgstr "CIA guardado en sdmc:/cias/devil-3ds.cia\nInstálalo con FBI."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Update installed! Restarting..."
+msgstr "¡Actualización instalada! Reiniciando..."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Update installed! Exiting to restart..."
+msgstr "¡Actualización instalada! Saliendo para reiniciar..."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Version: "
+msgstr "Versión: "
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Latest release: "
+msgstr "Última versión: "
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Downloading "
+msgstr "Descargando "
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Press (B) to cancel"
+msgstr "Pulsa (B) para cancelar"
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Installing update..."
+msgstr "Instalando actualización..."
+
+#: Source/DiabloUI/settingsmenu.cpp
+msgid "Do not power off."
+msgstr "No apagues la consola."
+
+#: Source/DiabloUI/support_lines.cpp
+msgid "For help, bug reports, and updates, visit the Devil-3Ds project: https://github.com/Karolynaz/devil-3ds"
+msgstr "Para obtener ayuda, informar de errores o buscar actualizaciones, visita el proyecto Devil-3Ds: https://github.com/Karolynaz/devil-3ds"
+
+#: Source/DiabloUI/support_lines.cpp
+msgid "Devil-3Ds is maintained by Karolynaz. Include your console model, game version, and steps to reproduce when reporting a problem."
+msgstr "Devil-3Ds lo mantiene Karolynaz. Al informar de un problema, incluye el modelo de consola, la versión del juego y los pasos para reproducirlo."
+
+#: Source/DiabloUI/support_lines.cpp
+msgid "\tDevil-3Ds is an independent fan project. Blizzard Entertainment and GOG.com do not support or certify it. Contact the project maintainer, not Blizzard or GOG.com, with questions about this port."
+msgstr "\tDevil-3Ds es un proyecto independiente hecho por aficionados. Blizzard Entertainment y GOG.com no le dan soporte ni lo certifican. Si tienes preguntas sobre esta versión, contacta con quien mantiene el proyecto, no con Blizzard ni GOG.com."
+
+#: Source/appfat.cpp
+msgid "Copy to this SD card folder:\n{:s}\n\nRequired files:\n{:s}"
+msgstr "Copia en esta carpeta de la tarjeta SD:\n{:s}\n\nArchivos necesarios:\n{:s}"
+
+#: Source/appfat.cpp
+msgid "Game Folder Error"
+msgstr "Error en la carpeta del juego"
+
+#: Source/appfat.cpp
+msgid "Please create {:s}\nand put game data there."
+msgstr "Crea {:s}\ny pon ahí los datos del juego."
+
+#: Source/automap.cpp
+msgid "Game ID: "
+msgstr "ID de partida: "
+
+#: Source/automap.cpp
+msgid "Private Game"
+msgstr "Partida privada"
+
+#: Source/control/control_chat_commands.cpp
+msgid "Latency statistics for {:s}:"
+msgstr "Estadísticas de latencia de {:s}:"
+
+#: Source/control/control_chat_commands.cpp
+msgid "Echo latency: {:d} ms"
+msgstr "Latencia de eco: {:d} ms"
+
+#: Source/control/control_chat_commands.cpp
+msgid "Provider latency: {:d} ms (Relayed)"
+msgstr "Latencia del proveedor: {:d} ms (indirecta)"
+
+#: Source/control/control_chat_commands.cpp
+msgid "Provider latency: {:d} ms"
+msgstr "Latencia del proveedor: {:d} ms"
+
+#: Source/control/control_chat_commands.cpp
+msgid "Show latency statistics for another player."
+msgstr "Muestra las estadísticas de latencia de otro jugador."
+
+#: Source/control/control_infobox.cpp
+msgid "Hotkey: '{:s}'"
+msgstr "Tecla rápida: '{:s}'"
+
+#: Source/control/control_infobox.cpp
+msgid "SELECT: Inventory\nSTART: Menu"
+msgstr "SELECT: Inventario\nSTART: Menú"
+
+#: Diablo3DS
+msgid "Touch the map\nto zoom"
+msgstr "Toca el mapa\npara el zoom"
+
+#: Source/control/control_panel.cpp
+msgid "(SELECT): Assign points"
+msgstr "(SELECT): Asignar puntos"
+
+#: Source/control/control_panel.cpp
+msgid "Press (A) to Return To Main Menu"
+msgstr "Pulsa (A) para volver al menú principal"
+
+#: Source/diablo.cpp
+msgid "Not enough memory to open chat."
+msgstr "No hay memoria suficiente para abrir el chat."
+
+#: Source/diablo.cpp
+msgid "Cannot play Multiplayer with overridden *.lua, *.tsv, or *.sol assets."
+msgstr "No se puede jugar en multijugador con archivos *.lua, *.tsv o *.sol modificados."
+
+#: Source/diablo.cpp
+msgid "Report bugs at https://github.com/Karolynaz/devil-3ds/"
+msgstr "Informa de los errores en https://github.com/Karolynaz/devil-3ds/"
+
+#: Source/diablo.cpp
+msgid "Player {:s} is timing out!"
+msgstr "¡El jugador {:s} no responde!"
+
+#: Source/dvlnet/tcp_client.cpp
+msgid "Server failed to decrypt your packet. Check if you typed the password correctly."
+msgstr "El servidor no pudo descifrar tu paquete. Comprueba que has escrito bien la contraseña."
+
+#: Source/engine/render/scrollrt.cpp
+msgid "(L) Character"
+msgstr "(L) Personaje"
+
+#: Source/engine/render/scrollrt.cpp
+msgid "(R) Spell Book"
+msgstr "(R) Hechizos"
+
+#: Source/engine/render/scrollrt.cpp
+msgid "(Y) Drop"
+msgstr "(Y) Soltar"
+
+#: Source/gamemenu.cpp
+msgid "Talk"
+msgstr "Hablar"
+
+#: Source/gamemenu.cpp
+msgid "I'm hostile: No"
+msgstr "Soy hostil: No"
+
+#: Source/gamemenu.cpp
+msgid "I'm hostile: Yes"
+msgstr "Soy hostil: Sí"
+
+#: Source/gmenu.cpp
+msgid "Restores the default values for these gameplay settings."
+msgstr "Restaura los valores predeterminados de estos ajustes de jugabilidad."
+
+#: Source/help.cpp
+msgid "$Controls:"
+msgstr "$Controles:"
+
+#: Source/help.cpp
+msgid "Circle Pad: Move. In panels, move the cursor."
+msgstr "Botón deslizante: moverse. En los paneles, mueve el cursor."
+
+#: Source/help.cpp
+msgid "(A): Attack, interact or select. (B): Cancel or go back."
+msgstr "(A): atacar, interactuar o seleccionar. (B): cancelar o volver."
+
+#: Source/help.cpp
+msgid "(X), (Y), (L), (R): Cast the assigned spell or skill once."
+msgstr "(X), (Y), (L), (R): lanzar una vez el hechizo o habilidad asignada."
+
+#: Source/help.cpp
+msgid "D-pad Up: Inventory. D-pad Down: Show or hide the map."
+msgstr "Cruceta arriba: inventario. Cruceta abajo: mostrar u ocultar el mapa."
+
+#: Source/help.cpp
+msgid "D-pad Left: Use a potion from belt slots 1-4. D-pad Right: Use a potion from slots 5-8."
+msgstr "Cruceta izquierda: usar una poción de las casillas 1-4 del cinturón. Cruceta derecha: usar una de las casillas 5-8."
+
+#: Source/help.cpp
+msgid "(START): Game menu. (SELECT): Inventory."
+msgstr "(START): menú del juego. (SELECT): inventario."
+
+#: Source/help.cpp
+msgid "$Inventory:"
+msgstr "$Inventario:"
+
+#: Source/help.cpp
+msgid "Tap (A) to pick up or place an item. Hold (A) to use an item or equip equipment. (Y) drops an item."
+msgstr "Pulsa (A) para coger o colocar un objeto. Mantén (A) para usarlo o equiparlo. (Y) suelta el objeto."
+
+#: Source/help.cpp
+msgid "Hold (A) on gold to choose how much to drop. (L) and (R) switch panels."
+msgstr "Mantén (A) sobre el oro para elegir cuánto soltar. (L) y (R) cambian de panel."
+
+#: Source/help.cpp
+msgid "$Spells & Skills:"
+msgstr "$Hechizos y habilidades:"
+
+#: Source/help.cpp
+msgid "Select a spell or skill and press (A) to open its binding screen. Assign it to (X), (Y), (L) or (R)."
+msgstr "Elige un hechizo o habilidad y pulsa (A) para abrir la pantalla de asignación. Asígnalo a (X), (Y), (L) o (R)."
+
+#: Source/help.cpp
+msgid "Attacks aim at a nearby visible enemy. Teleport and ground spells follow the direction your hero faces."
+msgstr "Los ataques apuntan a un enemigo visible cercano. El teletransporte y los hechizos de suelo siguen la dirección en la que mira tu héroe."
+
+#: Source/help.cpp
+msgid "$Touch Screen:"
+msgstr "$Pantalla táctil:"
+
+#: Source/help.cpp
+msgid "Tap a spell icon to cast. Hold a belt potion or scroll to use it. Drag between belt slots to move or swap items."
+msgstr "Toca el icono de un hechizo para lanzarlo. Mantén pulsada una poción o un pergamino del cinturón para usarlo. Arrastra entre casillas del cinturón para mover o intercambiar objetos."
+
+#: Source/help.cpp
+msgid "$Shops:"
+msgstr "$Tiendas:"
+
+#: Source/help.cpp
+msgid "Select a vendor item with (A) to buy it. Select an inventory item and press (Y) to sell; confirm the price with (A), or cancel with (B)."
+msgstr "Elige un objeto del vendedor con (A) para comprarlo. Elige un objeto del inventario y pulsa (Y) para venderlo; confirma el precio con (A) o cancela con (B)."
+
+#: Source/help.cpp
+msgid "Reading another book of a spell improves that spell."
+msgstr "Leer otro libro de un hechizo mejora ese hechizo."
+
+#: Source/help.cpp
+msgid "(B): Open Spellbook"
+msgstr "(B): Abrir libro de hechizos"
+
+#: Source/inv.cpp
+msgid "Fully Repaired"
+msgstr "Totalmente reparado"
+
+#: Source/items.cpp
+msgid "Hold (A)"
+msgstr "Mantén (A)"
+
+#: Source/options.cpp
+msgid "Show health and mana"
+msgstr "Mostrar vida y maná"
+
+#: Source/options.cpp
+msgid "Shows current and maximum health and mana as numbers."
+msgstr "Muestra en números la vida y el maná actuales y máximos."
+
+#: Source/options.cpp
+msgid "Auto Collect Consumables"
+msgstr "Recoger consumibles"
+
+#: Source/options.cpp
+msgid "Collects potions (up to 8 of each type), elixirs and Hellfire oils. Does not use them."
+msgstr "Recoge pociones (hasta 8 de cada tipo), elixires y aceites de Hellfire. No los usa."
+
+#: Source/options.cpp
+msgid "Auto Equip Items"
+msgstr "Equipar objetos automáticamente"
+
+#: Source/options.cpp
+msgid "Equips picked up or purchased items only in empty equipment slots. Never replaces worn equipment."
+msgstr "Equipa los objetos recogidos o comprados solo en los huecos vacíos. Nunca sustituye el equipo que llevas puesto."
+
+#: Source/options.cpp
+msgid "Show small map"
+msgstr "Mostrar mapa pequeño"
+
+#: Source/options.cpp
+msgid "Draws the map in the upper-right corner."
+msgstr "Dibuja el mapa en la esquina superior derecha."
+
+#: Source/options.cpp
+msgid "Store UI"
+msgstr "Interfaz de tienda"
+
+#: Source/options.cpp
+msgid "User interface for stores"
+msgstr "Interfaz de usuario de las tiendas"
+
+#: Source/options.cpp
+msgid "Text-only list"
+msgstr "Lista solo de texto"
+
+#: Source/options.cpp
+msgid "List with item graphics"
+msgstr "Lista con imágenes"
+
+#: Source/options.cpp
+msgid "Visual grid"
+msgstr "Cuadrícula visual"
+
+#: Source/options.cpp
+msgid "Display"
+msgstr "Pantalla"
+
+#: Source/options.cpp
+msgid "Auto Pickup"
+msgstr "Recogida automática"
+
+#: Source/options.cpp
+msgid "Game Rules"
+msgstr "Reglas del juego"
+
+#: Source/options.cpp
+msgid "Extra Mods"
+msgstr "Mods adicionales"
+
+#: Source/options.cpp
+msgid "Version {:s} by {:s}"
+msgstr "Versión {:s} de {:s}"
+
+#: Source/options.cpp
+msgid "Version {:s}"
+msgstr "Versión {:s}"
+
+#: Source/options.cpp
+msgid "By {:s}"
+msgstr "De {:s}"
+
+#: Source/panels/quest_log.cpp
+msgid "Quest Log"
+msgstr "Registro de misiones"
+
+#: Source/panels/spell_book.cpp
+msgid "Launches a small bolt of fire at an enemy."
+msgstr "Lanza una pequeña descarga de fuego a un enemigo."
+
+#: Source/panels/spell_book.cpp
+msgid "Restores your life."
+msgstr "Restaura tu vida."
+
+#: Source/panels/spell_book.cpp
+msgid "Sends lightning through enemies in a line."
+msgstr "Lanza un rayo que atraviesa a los enemigos en línea."
+
+#: Source/panels/spell_book.cpp
+msgid "Blasts enemies standing close to you."
+msgstr "Golpea a los enemigos que están junto a ti."
+
+#: Source/panels/spell_book.cpp
+msgid "Reveals the magical properties of an item."
+msgstr "Revela las propiedades mágicas de un objeto."
+
+#: Source/panels/spell_book.cpp
+msgid "Creates a burning wall that hurts creatures crossing it."
+msgstr "Crea un muro de fuego que daña a quienes lo cruzan."
+
+#: Source/panels/spell_book.cpp
+msgid "Opens a portal between the dungeon and town."
+msgstr "Abre un portal entre la mazmorra y el pueblo."
+
+#: Source/panels/spell_book.cpp
+msgid "Turns an enemy to stone for a short time."
+msgstr "Convierte a un enemigo en piedra durante un breve tiempo."
+
+#: Source/panels/spell_book.cpp
+msgid "Reveals nearby creatures, even behind walls."
+msgstr "Revela las criaturas cercanas, incluso tras los muros."
+
+#: Source/panels/spell_book.cpp
+msgid "Teleports you a short distance to a random location."
+msgstr "Te teletransporta a un lugar cercano al azar."
+
+#: Source/panels/spell_book.cpp
+msgid "Uses mana to absorb damage instead of life."
+msgstr "Usa maná para absorber el daño en lugar de la vida."
+
+#: Source/panels/spell_book.cpp
+msgid "Fires an exploding ball of fire."
+msgstr "Lanza una bola de fuego explosiva."
+
+#: Source/panels/spell_book.cpp
+msgid "Summons a guardian that spits fire at nearby enemies."
+msgstr "Invoca un guardián que escupe fuego a los enemigos cercanos."
+
+#: Source/panels/spell_book.cpp
+msgid "Sends bolts of lightning toward nearby enemies."
+msgstr "Lanza relámpagos hacia los enemigos cercanos."
+
+#: Source/panels/spell_book.cpp
+msgid "Sweeps a wide wave of fire across the dungeon."
+msgstr "Barre la mazmorra con una amplia ola de fuego."
+
+#: Source/panels/spell_book.cpp
+msgid "Releases lightning in all directions."
+msgstr "Libera relámpagos en todas direcciones."
+
+#: Source/panels/spell_book.cpp
+msgid "Projects a short stream of fire."
+msgstr "Proyecta un breve chorro de fuego."
+
+#: Source/panels/spell_book.cpp
+msgid "Summons a stone ally to fight for you."
+msgstr "Invoca a un aliado de piedra que lucha por ti."
+
+#: Source/panels/spell_book.cpp
+msgid "Temporarily boosts your fighting power, followed by exhaustion."
+msgstr "Aumenta temporalmente tu fuerza de combate y después te deja agotado."
+
+#: Source/panels/spell_book.cpp
+msgid "Moves you instantly to the selected location."
+msgstr "Te lleva al instante al lugar elegido."
+
+#: Source/panels/spell_book.cpp
+msgid "Strikes nearby enemies with powerful explosions."
+msgstr "Golpea a los enemigos cercanos con potentes explosiones."
+
+#: Source/panels/spell_book.cpp
+msgid "Temporarily makes you immune to physical attacks."
+msgstr "Te hace inmune a los ataques físicos durante un tiempo."
+
+#: Source/panels/spell_book.cpp
+msgid "Repairs equipment, but may reduce its maximum durability."
+msgstr "Repara el equipo, pero puede reducir su durabilidad máxima."
+
+#: Source/panels/spell_book.cpp
+msgid "Restores staff charges, but may reduce its maximum charges."
+msgstr "Recarga un bastón, pero puede reducir sus cargas máximas."
+
+#: Source/panels/spell_book.cpp
+msgid "Attempts to disarm a trap."
+msgstr "Intenta desactivar una trampa."
+
+#: Source/panels/spell_book.cpp
+msgid "Sends a fiery elemental toward an enemy."
+msgstr "Envía un elemental de fuego contra un enemigo."
+
+#: Source/panels/spell_book.cpp
+msgid "Releases several wandering sparks of lightning."
+msgstr "Libera varias chispas eléctricas errantes."
+
+#: Source/panels/spell_book.cpp
+msgid "Fires a holy bolt effective against undead."
+msgstr "Lanza un proyectil sagrado eficaz contra los no muertos."
+
+#: Source/panels/spell_book.cpp
+msgid "Revives another player who has died."
+msgstr "Revive a otro jugador que ha muerto."
+
+#: Source/panels/spell_book.cpp
+msgid "Interacts with a distant item, door or object."
+msgstr "Interactúa con un objeto, puerta o elemento lejano."
+
+#: Source/panels/spell_book.cpp
+msgid "Restores another player's life."
+msgstr "Restaura la vida de otro jugador."
+
+#: Source/panels/spell_book.cpp
+msgid "Fires a magical star, consuming mana and some life."
+msgstr "Lanza una estrella mágica que consume maná y algo de vida."
+
+#: Source/panels/spell_book.cpp
+msgid "Damages an enemy for a third of its current life."
+msgstr "Daña a un enemigo en un tercio de su vida actual."
+
+#: Source/panels/spell_book.cpp
+msgid "Restores mana."
+msgstr "Restaura maná."
+
+#: Source/panels/spell_book.cpp
+msgid "Fully restores mana."
+msgstr "Restaura todo el maná."
+
+#: Source/panels/spell_book.cpp
+msgid "Unleashes an unpredictable magical effect."
+msgstr "Desata un efecto mágico impredecible."
+
+#: Source/panels/spell_book.cpp
+msgid "Creates a wall of crackling lightning."
+msgstr "Crea un muro de relámpagos."
+
+#: Source/panels/spell_book.cpp
+msgid "Releases fireballs in all directions."
+msgstr "Lanza bolas de fuego en todas direcciones."
+
+#: Source/panels/spell_book.cpp
+msgid "Teleports you toward the nearest stairs."
+msgstr "Te teletransporta hacia las escaleras más cercanas."
+
+#: Source/panels/spell_book.cpp
+msgid "Reflects some melee damage back at attackers."
+msgstr "Devuelve parte del daño cuerpo a cuerpo a los atacantes."
+
+#: Source/panels/spell_book.cpp
+msgid "Turns a monster against other monsters."
+msgstr "Vuelve a un monstruo contra los demás."
+
+#: Source/panels/spell_book.cpp
+msgid "Creates a ring of fire around you."
+msgstr "Crea un anillo de fuego a tu alrededor."
+
+#: Source/panels/spell_book.cpp
+msgid "Highlights nearby items on the ground."
+msgstr "Resalta los objetos cercanos del suelo."
+
+#: Source/panels/spell_book.cpp
+msgid "Places a fire trap on the ground."
+msgstr "Coloca una trampa de fuego en el suelo."
+
+#: Source/panels/spell_book.cpp
+msgid "Places a lightning trap on the ground."
+msgstr "Coloca una trampa de rayos en el suelo."
+
+#: Source/panels/spell_book.cpp
+msgid "Places a trap that releases a lightning nova."
+msgstr "Coloca una trampa que libera una nova de relámpagos."
+
+#: Source/panels/spell_book.cpp
+msgid "Places a trap that launches fireballs."
+msgstr "Coloca una trampa que lanza bolas de fuego."
+
+#: Source/panels/spell_book.cpp
+msgid "Places a trap that turns its victim to stone."
+msgstr "Coloca una trampa que convierte en piedra a su víctima."
+
+#: Source/panels/spell_book.cpp
+msgid "Select a spell or skill to see its description."
+msgstr "Elige un hechizo o habilidad para ver su descripción."
+
+#: Source/panels/spell_book.cpp
+msgid "Choose a button to bind a skill or spell"
+msgstr "Elige un botón para la habilidad o hechizo"
+
+#: Source/panels/spell_book.cpp
+msgid "(A) Assign    (B) Cancel"
+msgstr "(A) Asignar    (B) Cancelar"
+
+#: Source/panels/spell_book.cpp
+msgid "Spells & Skills"
+msgstr "Hechizos y habilidades"
+
+#: Source/panels/spell_book.cpp
+msgid "Press (A) to bind"
+msgstr "Pulsa (A) para asignar"
+
+#: Source/panels/spell_book.cpp
+msgid "Lv {:d} · Mana: {:d}"
+msgstr "Nv. {:d} · Maná: {:d}"
+
+#: Source/platform/ctr/keyboard.cpp
+msgid "Text is too long."
+msgstr "El texto es demasiado largo."
+
+#: Source/platform/ctr/keyboard.cpp
+msgid "Enter a number from 1 to {:d}."
+msgstr "Introduce un número del 1 al {:d}."
+
+#: Source/platform/ctr/keyboard.cpp
+msgid "Send"
+msgstr "Enviar"
+
+#: Source/platform/ctr/ui.cpp
+msgid "Not Even Death Can Save You"
+msgstr "Ni la muerte puede salvarte"
+
+#: Source/qol/stash.cpp
+msgid "Stash ({:d})"
+msgstr "Alijo ({:d})"
+
+#: Source/qol/visual_store.cpp
+msgid "Basic"
+msgstr "Básico"
+
+#: Source/qol/visual_store.cpp
+msgid "Premium"
+msgstr "Premium"
+
+#: Source/qol/visual_store.cpp
+msgid "Misc"
+msgstr "Varios"
+
+#: Source/qol/visual_store.cpp
+msgid "Gold: "
+msgstr "Oro: "
+
+#: Source/qol/visual_store.cpp
+msgid "(L)/(R) Page "
+msgstr "(L)/(R) Página "
+
+#: Source/qol/visual_store.cpp
+msgid "Basic items"
+msgstr "Objetos básicos"
+
+#: Source/qol/visual_store.cpp
+msgid "Miscellaneous items"
+msgstr "Objetos varios"
+
+#: Source/qol/visual_store.cpp
+msgid "Premium items"
+msgstr "Objetos premium"
+
+#: Source/qol/visual_store.cpp
+msgid "Repair All"
+msgstr "Reparar todo"
+
+#: Source/qol/visual_store.cpp
+msgid "Nothing to repair"
+msgstr "Nada que reparar"
+
+#: Source/qol/visual_store.cpp
+msgid "Repair"
+msgstr "Reparar"
+
+#: Source/qol/visual_store.cpp
+msgid "Repair a single item"
+msgstr "Reparar un solo objeto"
+
+#: Source/qol/visual_store.cpp
+msgid "Not enough gold."
+msgstr "No tienes suficiente oro."
+
+#: Source/qol/visual_store.cpp
+msgid "Not enough room in inventory."
+msgstr "No hay espacio en el inventario."
+
+#: Source/qol/visual_store.cpp
+msgid "Confirm sale"
+msgstr "Confirmar venta"
+
+#: Source/qol/visual_store.cpp
+msgid "Sell for "
+msgstr "¿Vender por "
+
+#: Source/qol/visual_store.cpp
+msgid " gold?"
+msgstr " de oro?"
+
+#: Source/qol/visual_store.cpp
+msgid "(A) Sell    (B) Cancel"
+msgstr "(A) Vender    (B) Cancelar"
+
+#: Source/stores.cpp
+msgid "Trade / Repair"
+msgstr "Comerciar / Reparar"
+
+#: Source/stores.cpp
+msgid "Items for Sale"
+msgstr "Objetos en venta"
+
+#: Source/stores.cpp
+msgid "Premium Items"
+msgstr "Objetos premium"
+
+#: Source/stores.cpp
+msgid "Sell Item"
+msgstr "Vender objeto"
+
+#: Source/stores.cpp
+msgid "Repair Item"
+msgstr "Reparar objeto"
+
+#: Source/stores.cpp
+msgid "Buy / Sell"
+msgstr "Comprar / Vender"
+
+#: Source/stores.cpp
+msgid "Recharge Item"
+msgstr "Recargar objeto"
+
+#: Source/stores.cpp
+msgid "Item for Sale"
+msgstr "Objeto en venta"
+
+#: Source/stores.cpp
+msgid "Identify Item"
+msgstr "Identificar objeto"
+
+#: Source/stores.cpp
+msgid "Gold: {:s}"
+msgstr "Oro: {:s}"
+
+msgid "Here over... pssst... Chamber butcher the from spell portal town the cast! Saying am I what see?!"
+msgstr "Aquí por... pssst... ¡Carnicero del cámara la desde pueblo al portal de hechizo el lanza! ¿¡Digo te que lo ves!?"
+
+msgid "Yet out it figured you haven't?! Understand could you even so simple it make to tried I! Chamber butcher the from spell portal town the cast!"
+msgstr "¿¡Entendido has lo no todavía!? ¡Entenderías lo tú hasta que fácil tan ponerlo intenté! ¡Carnicero del cámara la desde pueblo al portal de hechizo el lanza!"
+
+msgid "Wirt is talking backwards again? I hate it when he does that! I don't have time to help you decipher his riddle, but I will tell you one thing - don't get involved with that rapscallion."
+msgstr "¿Wirt vuelve a hablar al revés? ¡Odio que haga eso! No tengo tiempo de ayudarte a descifrar su acertijo, pero te diré una cosa: no te metas en líos con ese granuja."
+
+msgid "The lair of the Butcher is steeped in demonic power, and casting any spell or passage there could cause unexpected results."
+msgstr "La guarida del Carnicero está impregnada de poder demoníaco; lanzar cualquier hechizo o abrir cualquier paso allí podría tener resultados inesperados."
+
+msgid "(Crying) No, you can't make me go back there. I won't let you take me. Too much pain, too many dead. Can't... get the blood out of my eyes... my mouth... *wails*"
+msgstr "(Llorando) No, no puedes obligarme a volver allí. No dejaré que me lleves. Demasiado dolor, demasiados muertos. No puedo... quitarme la sangre de los ojos... de la boca... *gime*"
+
+msgid "Forest"
+msgstr "Bosque"
+
+msgid "Entrance to the Forest"
+msgstr "Entrada al bosque"
+
+msgid "Back to Town"
+msgstr "Volver al pueblo"
+
+msgid "Beg pardon, but have you heard what has been happening? Some of the men have vanished from the village. Dica's sons, Inaius and Roof, claim to have seen strange lights(= blood stars) glowing deep within the woods a few days ago, but no one has heard from them since. I, too, have seen a crimson shimmering from beyond the ash groves, but I've been too afraid to approach it. I fear that Ogden or our healer Pepin may be next. Won't you please find out what has happened?"
+msgstr "Disculpa, ¿te has enterado de lo que está pasando? Algunos hombres han desaparecido del pueblo. Los hijos de Dica, Inaius y Roof, dicen que hace unos días vieron unas luces extrañas brillando en lo más profundo del bosque, pero desde entonces nadie ha sabido nada de ellos. Yo también he visto un resplandor carmesí más allá de los fresnos, pero me ha dado demasiado miedo acercarme. Temo que Ogden o nuestro sanador Pepin sean los siguientes. ¿Podrías averiguar qué ha pasado, por favor?"
+
+msgid "Have you looked into what has caused the strange lights yet? There are more men missing since last we spoke, and I'm beginning to fear that soon we may all vanish."
+msgstr "¿Has descubierto ya qué causa esas luces extrañas? Desde la última vez que hablamos han desaparecido más hombres, y empiezo a temer que pronto desapareceremos todos."
+
+msgid "Demons that assume the form of beautiful women, you say? That's horrible! Thank the Light that you solved this mystery before any more of our men were lured to their deaths. Thank you for keeping us safe from the powers of darkness once again."
+msgstr "¿Demonios que adoptan la forma de mujeres hermosas, dices? ¡Qué horror! Gracias a la Luz que resolviste este misterio antes de que más de nuestros hombres fueran atraídos hacia su muerte. Gracias por protegernos una vez más de los poderes de la oscuridad."
+
+msgid "Roof and Inaius are missing? Light protect us! Is there no place that is safe? Our only hope of returning to a peaceful life rests in you. Please, you must find those boys and bring them home to their family."
+msgstr "¿Roof e Inaius han desaparecido? ¡Que la Luz nos proteja! ¿Es que no hay ningún lugar seguro? Nuestra única esperanza de volver a vivir en paz está en ti. Por favor, tienes que encontrar a esos muchachos y devolverlos a su familia."
+
+msgid "While the barmaid may seem a bit confused at times, it is true that men have been disappearing from the village. It reminds me of ancient writings about a demonic temptress called Andariel. Known as the Maiden of Anguish, her thirst for mortal blood was so great, that she sought to learn a spell to breach the mortal realm. By seducing one of the dark sorcerers of the netherworld, Andariel took the knowledge she needed and so began to lure mortal men into her dark corner of Hell. If these legends are true, she's not a creature to be taken lightly."
+msgstr "Aunque la camarera parezca algo confundida a veces, es cierto que están desapareciendo hombres del pueblo. Me recuerda a unos escritos antiguos sobre una tentadora demoníaca llamada Andariel. Conocida como la Doncella de la Angustia, su sed de sangre mortal era tan grande que quiso aprender un hechizo para abrirse paso al mundo de los mortales. Seduciendo a uno de los oscuros hechiceros del inframundo, Andariel obtuvo el conocimiento que necesitaba, y así empezó a atraer a los hombres mortales a su oscuro rincón del Infierno. Si esas leyendas son ciertas, no es una criatura que se pueda tomar a la ligera."
+
+msgid "The succubus is a demon that feasts upon the essence of mortal men. You will find that Andariel has quite an appetite. The town will soon be devoid of any adult males, unless you stop her feeding now."
+msgstr "La súcubo es un demonio que se alimenta de la esencia de los hombres mortales. Descubrirás que Andariel tiene mucho apetito. Pronto no quedará ni un hombre adulto en el pueblo, a menos que acabes ahora con su festín."
+
+msgid "Gillian has been going on and on about strange lights in the trees, but I haven't been able to make heads nor tails of her story. I certainly haven't seen any strange lights, and if I did, they would be the least of my worries."
+msgstr "Gillian no para de hablar de unas luces extrañas entre los árboles, pero no consigo sacar nada en claro de su historia. Yo, desde luego, no he visto ninguna luz extraña, y aunque la viera, sería la menor de mis preocupaciones."
+
+msgid "I admit that I too have seen these strange lights, but I have not felt pulled towards them. I'll be sure to steer clear of them and will tell everyone that visits here to do likewise."
+msgstr "Reconozco que yo también he visto esas luces extrañas, pero no me he sentido atraído por ellas. Me mantendré bien lejos y les diré a todos los que pasen por aquí que hagan lo mismo."
+
+msgid "You know, I've been looking for those lights, but I can't find them. If Gillian says they're there, I believe her, but I have yet to see them for myself."
+msgstr "¿Sabes? He estado buscando esas luces, pero no las encuentro. Si Gillian dice que están ahí, la creo, pero todavía no las he visto con mis propios ojos."
+
+msgid "You need level 18 to enter the Forest"
+msgstr "Necesitas nivel 18 para entrar al bosque"
+
+msgid "Talk to Gillian first"
+msgstr "Habla antes con Gillian"
+
+msgid "Andariel has awakened!"
+msgstr "¡Andariel ha despertado!"
+
+msgid "Andariel defeated: +5 stat points"
+msgstr "Andariel derrotada: +5 puntos de estadística"
+
+msgid "Forest Lights"
+msgstr "Luces del Bosque"
+
+msgid "Butcher's Lair"
+msgstr "Guarida del Carnicero"
+
+#, c++-format
+msgid "level {:d}"
+msgstr "nivel {:d}"
+
+msgid "Extras"
+msgstr "Extras"
+
+msgid "Cinematics"
+msgstr "Cinemáticas"
+
+msgid "Soundtrack"
+msgstr "Banda sonora"
+
+msgid "Bestiary"
+msgstr "BestiarioDex"
+
+msgid "Hellfire Intro"
+msgstr "Intro de Hellfire"
+
+msgid "The Monastery"
+msgstr "El Monasterio"
+
+msgid "Diablo Defeated"
+msgstr "Diablo derrotado"
+
+msgid "The Hooded One"
+msgstr "El Encapuchado"
+
+msgid "Main Theme"
+msgstr "Tema principal"
+
+#, c++-format
+msgid "Playing: {:s}"
+msgstr "Sonando: {:s}"
+
+#, c++-format
+msgid "Level: {:d}   Life: {:d}-{:d}   Damage: {:d}-{:d}"
+msgstr "Nivel: {:d}   Vida: {:d}-{:d}   Daño: {:d}-{:d}"
+
+msgid "(A): Kill   (L)/(R): Page   (B): Back"
+msgstr "(A): matar   (L)/(R): página   (B): volver"
+
+msgid "Nearby 3DS"
+msgstr "3DS cercanas"
+
+msgid "Client-Server (PC/3DS)"
+msgstr "Cliente-Servidor (PC/3DS)"
+
+msgid "Play with a PC or another 3DS on the same Wi-Fi network. One creates the game and the others enter its address."
+msgstr "Juega con un PC u otra 3DS en la misma red Wi-Fi. Uno crea la partida y los demás escriben su dirección."
+
+msgid "Play with 3DS consoles near you, without a router. One creates the game and up to three join."
+msgstr "Juega con consolas 3DS cercanas, sin router. Una crea la partida y hasta tres se unen."
+
+msgid "Nearby games"
+msgstr "Partidas cercanas"
+
+msgid "Searching..."
+msgstr "Buscando..."
+
+msgid "Create a game that nearby 3DS consoles can join, without a router."
+msgstr "Crea una partida a la que pueden unirse las 3DS cercanas, sin router."
+
+msgid "Unable to start local wireless. Turn on wireless communications."
+msgstr "No se pudo iniciar la conexión local. Activa la comunicación inalámbrica."
+
 #~ msgid "Trying to drop a floor item?"
 #~ msgstr "¿Está intentando lanzar un objeto al suelo?"
 
@@ -12269,3 +13360,227 @@ msgstr ","
 
 #~ msgid "Unable to write to save file archive"
 #~ msgstr "No se puede escribir para guardar el archivo"
+
+#: Source/DiabloUI/extras.cpp
+msgid "Manuals"
+msgstr "Manuales"
+
+#: Diablo3DS
+msgid "< Character"
+msgstr "< Personaje"
+
+#: Diablo3DS
+msgid "Spell Book >"
+msgstr "Hechizos >"
+
+#: Diablo3DS
+msgid "(D-Pad Down): Use Chosen Belt Item"
+msgstr "(Cruceta abajo): Usar el objeto elegido del cinturón"
+
+#: Diablo3DS
+msgid "(D-Pad Left / Right): Switch Panels"
+msgstr "(Cruceta izq./der.): Cambiar de panel"
+
+#: Diablo3DS
+msgid "D-pad Down: Use the belt item chosen on the touch screen."
+msgstr "Cruceta abajo: usar el objeto del cinturón elegido en la pantalla táctil."
+
+#: Diablo3DS
+msgid "Hold (A) on gold to choose how much to drop. D-pad Left and Right switch panels."
+msgstr "Mantén (A) sobre el oro para elegir cuánto soltar. La cruceta a izquierda y derecha cambia de panel."
+
+#: Diablo3DS
+msgid "Tap a spell icon to cast. Tap a belt item to choose it and read what it does, then press D-pad Down to use it. Drag between belt slots to move or swap items."
+msgstr "Toca el icono de un hechizo para lanzarlo. Toca un objeto del cinturón para elegirlo y leer qué hace, y pulsa la cruceta abajo para usarlo. Arrastra entre casillas del cinturón para mover o intercambiar objetos."
+
+#: Diablo3DS
+msgid "Diablo3DS is a modified version of Devil-3Ds by Myke950911. It would not exist without Devil-3Ds by Karolynaz (https://github.com/Karolynaz/devil-3ds) and DevilutionX (https://github.com/diasurgical/devilutionX)."
+msgstr "Diablo3DS es una versión modificada de Devil-3Ds hecha por Myke950911. No existiría sin Devil-3Ds, de Karolynaz (https://github.com/Karolynaz/devil-3ds), ni DevilutionX (https://github.com/diasurgical/devilutionX)."
+
+#: Diablo3DS
+msgid "The Forest and Butcher quests, and other ideas, come from Hellspawn by VanarTechlab. Please do not report problems of this version to those projects."
+msgstr "Las misiones del bosque y del Carnicero, y otras ideas, vienen de Hellspawn, de VanarTechlab. No informes a esos proyectos de los problemas de esta versión."
+
+#: Diablo3DS
+msgid "\tDiablo3DS is an independent fan project. Blizzard Entertainment and GOG.com do not support or certify it. You need your own copy of Diablo."
+msgstr "\tDiablo3DS es un proyecto independiente hecho por aficionados. Blizzard Entertainment y GOG.com no le dan soporte ni lo certifican. Necesitas tu propia copia de Diablo."
+
+#: Diablo3DS
+msgid "Online"
+msgstr "Online"
+
+#: Diablo3DS
+msgid "Play over the internet in the rooms of a server. You need an account on it."
+msgstr "Juega por internet en las salas de un servidor. Necesitas una cuenta en él."
+
+#: Diablo3DS
+msgid "The server does not recognize your token. Copy it from your account at http://{:s}:{:s}"
+msgstr "El servidor no reconoce tu token. Cópialo de tu cuenta en http://{:s}:{:s}"
+
+#: Diablo3DS
+msgid "An administrator has not approved your account yet."
+msgstr "Un administrador todavía no ha aprobado tu cuenta."
+
+#: Diablo3DS
+msgid "An administrator has blocked your account."
+msgstr "Un administrador ha bloqueado tu cuenta."
+
+#: Diablo3DS
+msgid "Too many failed attempts. Wait five minutes and try again."
+msgstr "Demasiados intentos fallidos. Espera cinco minutos y vuelve a probar."
+
+#: Diablo3DS
+msgid "That room no longer exists."
+msgstr "Esa sala ya no existe."
+
+#: Diablo3DS
+msgid "The room password is not correct."
+msgstr "La clave de la sala no es correcta."
+
+#: Diablo3DS
+msgid "The room is full."
+msgstr "La sala está llena."
+
+#: Diablo3DS
+msgid "The server does not accept more rooms."
+msgstr "El servidor no admite más salas."
+
+#: Diablo3DS
+msgid "The server refused the request ({:s})."
+msgstr "El servidor ha rechazado la petición ({:s})."
+
+#: Diablo3DS
+msgid "The server address is not valid."
+msgstr "La dirección del servidor no es válida."
+
+#: Diablo3DS
+msgid "The server does not respond."
+msgstr "El servidor no responde."
+
+#: Diablo3DS
+msgid "Unable to connect to the server. Check its address and your internet connection."
+msgstr "No se puede conectar con el servidor. Comprueba su dirección y tu conexión a internet."
+
+#: Diablo3DS
+msgid "This is not a Hellsgate server."
+msgstr "Esto no es un servidor Hellsgate."
+
+#: Diablo3DS
+msgid "The server uses another version. Update the game or the server."
+msgstr "El servidor usa otra versión. Actualiza el juego o el servidor."
+
+#: Diablo3DS
+msgid "The room was created with another version of the game."
+msgstr "La sala se creó con otra versión del juego."
+
+#: Diablo3DS
+msgid "Your token on this server"
+msgstr "Tu token en este servidor"
+
+#: Diablo3DS
+msgid "That is not a token. It has 16 letters and numbers, and you can see it in your account on the server's web page."
+msgstr "Eso no es un token. Tiene 16 letras y números, y lo puedes ver en tu cuenta, en la web del servidor."
+
+#: Diablo3DS
+msgid "Server IP, for example 203.0.113.5"
+msgstr "IP del servidor, por ejemplo 203.0.113.5"
+
+#: Diablo3DS
+msgid "That address is not valid. Enter four numbers separated by dots and, if the server uses another port, a colon and the port."
+msgstr "Esa dirección no es válida. Escribe cuatro números separados por puntos y, si el servidor usa otro puerto, dos puntos y el puerto."
+
+#: Diablo3DS
+msgid "That server is already in the list."
+msgstr "Ese servidor ya está en la lista."
+
+#: Diablo3DS
+msgid "Connecting to {:s}..."
+msgstr "Conectando con {:s}..."
+
+#: Diablo3DS
+msgid "You need a token. Create an account on the server's web page and copy it from there."
+msgstr "Necesitas un token. Crea una cuenta en la web del servidor y cópialo de allí."
+
+#: Diablo3DS
+msgid "Your token: {:s}"
+msgstr "Tu token: {:s}"
+
+#: Diablo3DS
+msgid "Connect"
+msgstr "Conectar"
+
+#: Diablo3DS
+msgid "Change token"
+msgstr "Cambiar token"
+
+#: Diablo3DS
+msgid "Remove server"
+msgstr "Quitar servidor"
+
+#: Diablo3DS
+msgid "Remove this server and its token from the console?"
+msgstr "¿Quitar este servidor y su token de la consola?"
+
+#: Diablo3DS
+msgid "Add server"
+msgstr "Añadir servidor"
+
+#: Diablo3DS
+msgid "Choose a server or add one with its IP address."
+msgstr "Elige un servidor o añade uno con su dirección IP."
+
+#: Diablo3DS
+msgid "Room: "
+msgstr "Sala: "
+
+#: Diablo3DS
+msgid "Diablo heroes and Hellfire heroes cannot play together. Choose a hero of the other game."
+msgstr "Los héroes de Diablo y los de Hellfire no pueden jugar juntos. Elige un héroe del otro juego."
+
+#: Diablo3DS
+msgid "Create room"
+msgstr "Crear sala"
+
+#: Diablo3DS
+msgid "Create room with password"
+msgstr "Crear sala con clave"
+
+#: Diablo3DS
+msgid "Search by ID or name"
+msgstr "Buscar por ID o nombre"
+
+#: Diablo3DS
+msgid "Open rooms"
+msgstr "Salas abiertas"
+
+#: Diablo3DS
+msgid "Rooms with \"{:s}\""
+msgstr "Salas con «{:s}»"
+
+#: Diablo3DS
+msgid "Unable to load the rooms."
+msgstr "No se pueden cargar las salas."
+
+#: Diablo3DS
+msgid "Create a room that only players with its password can join."
+msgstr "Crea una sala en la que solo se entra con su clave."
+
+#: Diablo3DS
+msgid "Create a room that any player of the server can join."
+msgstr "Crea una sala en la que puede entrar cualquier jugador del servidor."
+
+#: Diablo3DS
+msgid "Show only the rooms with an ID or a player's name. Leave it empty to see them all again."
+msgstr "Muestra solo las salas con un ID o el nombre de un jugador. Déjalo vacío para verlas todas otra vez."
+
+#: Diablo3DS
+msgid "This room has a password."
+msgstr "Esta sala tiene clave."
+
+#: Diablo3DS
+msgid "Room ID or player's name"
+msgstr "ID de la sala o nombre"
+
+#: Diablo3DS
+msgid "password"
+msgstr "clave"

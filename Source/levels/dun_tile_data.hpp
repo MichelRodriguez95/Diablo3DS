@@ -87,6 +87,11 @@ extern WorldTilePosition dmaxPosition;
 extern DVL_API_FOR_TEST dungeon_type leveltype;
 /** Specifies the active quest level of the current game. */
 extern _setlevels setlvlnum;
+/** @brief The tileset to draw: the forest follows dungeon rules but is made of town tiles. */
+inline dungeon_type GetTilesetType()
+{
+	return setlevel && setlvlnum == SL_FOREST ? DTYPE_TOWN : leveltype;
+}
 /** Specifies the dungeon type of the active quest level of the current game. */
 extern dungeon_type setlvltype;
 /** Specifies the player viewpoint X,Y-coordinates of the map. */

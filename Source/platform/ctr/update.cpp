@@ -27,7 +27,7 @@
 
 namespace devilution {
 namespace {
-constexpr u64 CtrTitleId = 0x000400000D3D5000ULL;
+constexpr u64 CtrTitleId = 0x000400000D3D5100ULL;
 constexpr uint64_t MaxAssetBytes = 64ULL * 1024 * 1024;
 constexpr size_t IoChunkBytes = 64 * 1024;
 
@@ -103,12 +103,12 @@ std::string Resolve3dsxTargetPath()
 {
 	if (!ExecutablePath.empty())
 		return ExecutablePath;
-	const std::string primaryPath = std::string(CTR_UPDATE_SD_PREFIX) + "/3ds/devil3ds/devil-3ds.3dsx";
+	const std::string primaryPath = std::string(CTR_UPDATE_SD_PREFIX) + "/3ds/devilutionx/devil-3ds.3dsx";
 	if (FileExists(primaryPath))
 		return primaryPath;
-	const std::string legacyPath = std::string(CTR_UPDATE_SD_PREFIX) + "/3ds/devilutionx/devil-3ds.3dsx";
-	if (FileExists(legacyPath))
-		return legacyPath;
+	const std::string previousPath = std::string(CTR_UPDATE_SD_PREFIX) + "/3ds/devil3ds/devil-3ds.3dsx";
+	if (FileExists(previousPath))
+		return previousPath;
 	const std::string namedDirPath = std::string(CTR_UPDATE_SD_PREFIX) + "/3ds/devil-3ds/devil-3ds.3dsx";
 	if (FileExists(namedDirPath))
 		return namedDirPath;
@@ -121,8 +121,12 @@ struct FileWriteState {
 	bool failed = false;
 };
 
+struct FileCloser {
+	void operator()(std::FILE *file) const { std::fclose(file); }
+};
+
 struct TlsTrace {
-	std::unique_ptr<FILE, decltype(&std::fclose)> log { std::fopen((paths::ConfigPath() + "network-update.log").c_str(), "wb"), std::fclose };
+	std::unique_ptr<std::FILE, FileCloser> log { std::fopen((paths::ConfigPath() + "network-update.log").c_str(), "wb") };
 	int state = -1;
 	char curve[32] {};
 	char errorBuffer[CURL_ERROR_SIZE] {};

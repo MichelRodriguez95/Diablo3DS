@@ -41,6 +41,7 @@
 #include "pfile.h"
 #include "qol/floatingnumbers.h"
 #include "utils/language.h"
+#include "utils/str_cat.hpp"
 
 #ifndef USE_SDL1
 #include "controls/touch/renderers.h"
@@ -540,6 +541,8 @@ void gamemenu_on()
 		MenuNetworkAddress = ip.empty() ? "IP: unavailable" : "IP: " + ip;
 	} else if (gbIsMultiplayer && provider == SELCONN_ZT && !GameName.empty()) {
 		MenuNetworkAddress = (!PublicGame ? "Game ID: " : "Game: ") + GameName;
+	} else if (gbIsMultiplayer && provider == SELCONN_ONLINE) {
+		MenuNetworkAddress = StrCat(_("Room: "), GameName);
 	}
 #endif
 	if (!gbIsMultiplayer) {

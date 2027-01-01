@@ -50,10 +50,13 @@ set(libdevilutionx_SRCS
   DiabloUI/credits_lines.cpp
   DiabloUI/diabloui.cpp
   DiabloUI/dialogs.cpp
+  DiabloUI/extras.cpp
+  DiabloUI/manual.cpp
   DiabloUI/hero/selhero.cpp
   DiabloUI/mainmenu.cpp
   DiabloUI/multi/selconn.cpp
   DiabloUI/multi/selgame.cpp
+  $<$<BOOL:${NINTENDO_3DS}>:${CMAKE_CURRENT_SOURCE_DIR}/DiabloUI/multi/selserver.cpp>
   DiabloUI/progress.cpp
   DiabloUI/scrollbar.cpp
   DiabloUI/selok.cpp
@@ -798,6 +801,7 @@ target_link_dependencies(libdevilutionx_questdat PUBLIC
 )
 
 add_devilutionx_object_library(libdevilutionx_quests
+  hellspawn_quests.cpp
   quests.cpp
 )
 target_link_dependencies(libdevilutionx_quests
@@ -1029,6 +1033,7 @@ endif()
 if(NOT NONET)
   if(NOT DISABLE_TCP)
     list(APPEND libdevilutionx_SRCS
+      dvlnet/hellsgate_client.cpp
       dvlnet/tcp_client.cpp
       dvlnet/tcp_server.cpp)
   endif()
@@ -1037,6 +1042,8 @@ if(NOT NONET)
       dvlnet/protocol_zt.cpp
       dvlnet/zerotier_native.cpp
       dvlnet/zerotier_lwip.cpp)
+  elseif(NINTENDO_3DS)
+    list(APPEND libdevilutionx_SRCS dvlnet/protocol_uds.cpp)
   endif()
 endif()
 
@@ -1221,6 +1228,9 @@ foreach(path ${DEVILUTIONX_PLATFORM_SUBDIRECTORIES})
 endforeach()
 
 target_link_dependencies(libdevilutionx PUBLIC ${DEVILUTIONX_PLATFORM_LINK_LIBRARIES})
+if(TARGET ZLIB::ZLIB)
+  target_link_libraries(libdevilutionx PUBLIC ZLIB::ZLIB)
+endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
   if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9 AND NOT AMIGA)

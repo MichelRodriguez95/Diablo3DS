@@ -1,4 +1,6 @@
 #include <3ds.h>
+#include <3ds/3dslink.h>
+#include <arpa/inet.h>
 #include <cstdio>
 #include <cstdlib>
 #include <atomic>
@@ -170,6 +172,9 @@ void ctr_sys_init()
 		if (psGetSessionHandle())
 			psExit();
 	});
+	// Launched with `3dslink -s`: show the log on the computer.
+	if (__3dslink_host.s_addr != 0 && n3ds_socInit())
+		link3dsStdio();
 	// Runs before SOC/RomFS exit and global destructors, including early exits.
 	atexit(ctr_sys_shutdown);
 }

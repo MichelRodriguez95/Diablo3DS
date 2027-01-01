@@ -408,7 +408,8 @@ std::expected<void, PacketError> base::SendTurnIfReady(turn_t turn)
 
 std::expected<void, PacketError> base::SendFirstTurnIfReady(plr_t player)
 {
-	if (awaitingSequenceNumber_)
+	// Someone can still join while we leave, when we no longer have a slot
+	if (awaitingSequenceNumber_ || plr_self == PLR_BROADCAST)
 		return {};
 
 	const PlayerState &playerState = playerStateTable_[plr_self];
@@ -432,7 +433,7 @@ std::expected<void, PacketError> base::SendFirstTurnIfReady(plr_t player)
 
 std::expected<void, PacketError> base::MakeReady(seq_t sequenceNumber)
 {
-	if (!awaitingSequenceNumber_)
+	if (!awaitingSequenceNumber_ || plr_self == PLR_BROADCAST)
 		return {};
 
 	current_turn = sequenceNumber;

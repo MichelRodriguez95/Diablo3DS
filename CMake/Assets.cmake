@@ -155,6 +155,8 @@ set(devilutionx_assets
   gendata/cutstartw.clx
   gendata/cutttw.clx
   gendata/pause.trn
+  levels/hellspawn/butcher.dun
+  levels/hellspawn/forest.dun
   levels/l1data/sklkngt.dun
   levels/l2data/bonechat.dun
   levels/towndata/automap.dun
@@ -261,6 +263,12 @@ if(NINTENDO_3DS)
     data/ctr_mana_bar.pal8
     data/ctr_experience_bar.pal8
     data/ctr_loading.pal8)
+  # Optional: without them the game builds and runs the same, only without "Manuals" in Extras.
+  foreach(manual data/manual_diablo.man data/manual_hellfire.man)
+    if(EXISTS "${PROJECT_SOURCE_DIR}/assets/${manual}")
+      list(APPEND devilutionx_assets ${manual})
+    endif()
+  endforeach()
 endif()
 
 if(APPLE)

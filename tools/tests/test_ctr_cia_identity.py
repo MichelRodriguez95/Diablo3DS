@@ -7,7 +7,7 @@ spec=importlib.util.spec_from_file_location('packages',ROOT/'tools/verify_3ds_pa
 b=bytearray(0x2000)
 struct.pack_into('<IHHIII',b,0,0x40,0,0,0,0x300,0x300)
 struct.pack_into('>I',b,0x40,0x10004);struct.pack_into('>I',b,0x340,0x10004)
-expected=0x000400000D3D5000
+expected=0x000400000D3D5100
 fields=[('>Q',0x40+0x140+0x9c),('>Q',0x340+0x140+0x4c)]+[('<Q',0x640+i) for i in [0x108,0x118,0x400,0x800]]
 for fmt,p in fields:struct.pack_into(fmt,b,p,expected)
 m.verify_cia_identity(b,expected)

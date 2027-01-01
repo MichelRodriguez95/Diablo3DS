@@ -14,6 +14,7 @@
 #endif
 
 #include "DiabloUI/diabloui.h"
+#include "DiabloUI/extras.h"
 #include "DiabloUI/selok.h"
 #include "DiabloUI/settingsmenu.h"
 #include "engine/assets.hpp"
@@ -217,6 +218,9 @@ void mainmenu_loop()
 		case MAINMENU_EXIT_DIABLO:
 			mainmenu_wait_for_button_sound();
 			done = true;
+			break;
+		case MAINMENU_EXTRAS:
+			UiExtrasMenu();
 			break;
 		case MAINMENU_SETTINGS:
 			UiSettingsMenu();

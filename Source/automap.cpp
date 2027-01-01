@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
+#include <optional>
 
 #include "control/control.hpp"
 #include "engine/load_file.hpp"
@@ -22,6 +24,7 @@
 #include "utils/format.hpp"
 #include "utils/is_of.hpp"
 #include "utils/language.h"
+#include "utils/palette_blending.hpp"
 #include "utils/ui_fwd.h"
 #include "utils/utf8.hpp"
 
@@ -275,208 +278,240 @@ void DrawMapHorizontalDoor(const Surface &out, Point center, AutomapTile nwTile,
 	DrawDiamond(out, center + AmOffset(dWidthOffset, dHeightOffset), colorBright);
 }
 
+/** The map of the lower screen paints its areas first and then the lines over them. */
+enum class HudMapPass : uint8_t {
+	None,
+	Areas,
+	Lines,
+};
+HudMapPass CurrentHudMapPass = HudMapPass::None;
+
+/**
+ * @brief One of the dots that fill dirt, water and lava.
+ *
+ * The dots form a checkerboard. When the map scrolls by one pixel, every dot lands where there was a gap, and the
+ * whole area flickers. So the scrolling map of the lower screen joins the dots into a plain, darker area.
+ */
+void SetMapDot(const Surface &out, Point position, uint8_t color)
+{
+	if (CurrentHudMapPass == HudMapPass::None) {
+		SetMapPixel(out, position, color);
+		return;
+	}
+	if (CurrentHudMapPass == HudMapPass::Lines)
+		return;
+	const Displacement quarter = AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown);
+	const int width = std::max(quarter.deltaX, 1);
+	const int height = std::max(quarter.deltaY, 1);
+	const uint8_t areaColor = color == MapColorsDim ? color + 3 : color + 2;
+	for (int y = 0; y < height; y++) {
+		for (int x = -width; x < width; x++)
+			SetMapPixel(out, position + Displacement { x, y - height / 2 }, areaColor);
+	}
+}
+
 /**
  * @brief Draw 16 individual pixels equally spaced apart, used to communicate OOB area to the player.
  */
 void DrawDirt(const Surface &out, Point center, AutomapTile nwTile, AutomapTile neTile, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 	// Prevent the top dirt pixel from appearing inside arch diamonds
 	if (!nwTile.hasAnyFlag(AutomapTile::Flags::HorizontalArch, AutomapTile::Flags::HorizontalGrate)
 	    && !neTile.hasAnyFlag(AutomapTile::Flags::VerticalArch, AutomapTile::Flags::VerticalGrate))
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
-	SetMapPixel(out, center, color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
+	SetMapDot(out, center, color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawBridge(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center, color);
+	SetMapDot(out, center, color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawRiverRightIn(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center, color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center, color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawRiverCornerSouth(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
 }
 
 void DrawRiverCornerNorth(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
 }
 
 void DrawRiverLeftOut(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center, color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center, color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawRiverLeftIn(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
-	SetMapPixel(out, center, color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
+	SetMapDot(out, center, color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 }
 
 void DrawRiverCornerWest(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
 }
 
 void DrawRiverCornerEast(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawRiverRightOut(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center, color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center, color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawRiver(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center, color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center, color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawRiverForkIn(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::FullTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
-	SetMapPixel(out, center, color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color);
+	SetMapDot(out, center, color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color);
 }
 
 void DrawRiverForkOut(const Surface &out, Point center, uint8_t color)
 {
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color);
 
-	SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+	SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 }
 
 template <Direction TDir1, Direction TDir2>
@@ -485,45 +520,45 @@ void DrawLavaRiver(const Surface &out, Point center, uint8_t color, bool hasBrid
 	// First row (y = 0)
 	if constexpr (IsAnyOf(Direction::NorthWest, TDir1, TDir2)) {
 		if (!(hasBridge && IsAnyOf(TDir1, Direction::NorthWest))) {
-			SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
-			SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
+			SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color);
+			SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);
 		}
 	}
 
 	// Second row (y = 1)
 	if constexpr (IsAnyOf(Direction::NorthEast, TDir1, TDir2)) {
 		if (!(hasBridge && IsAnyOf(Direction::NorthEast, TDir1, TDir2)))
-			SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
+			SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color);
 	}
 	if constexpr (IsAnyOf(Direction::NorthWest, TDir1, TDir2) || IsAnyOf(Direction::NorthEast, TDir1, TDir2)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::None), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::None), color);
 	}
 	if constexpr (IsAnyOf(Direction::SouthWest, TDir1, TDir2) || IsAnyOf(Direction::NorthWest, TDir1, TDir2)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color);
 	}
 	if constexpr (IsAnyOf(Direction::SouthWest, TDir1, TDir2)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);
 	}
 
 	// Third row (y = 2)
 	if constexpr (IsAnyOf(Direction::NorthEast, TDir1, TDir2)) {
 		if (!(hasBridge && IsAnyOf(Direction::NorthEast, TDir1, TDir2)))
-			SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
+			SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);
 	}
 	if constexpr (IsAnyOf(Direction::NorthEast, TDir1, TDir2) || IsAnyOf(Direction::SouthEast, TDir1, TDir2)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color);
 	}
 	if constexpr (IsAnyOf(Direction::SouthWest, TDir1, TDir2) || IsAnyOf(Direction::SouthEast, TDir1, TDir2)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color);
 	}
 	if constexpr (IsAnyOf(Direction::SouthWest, TDir1, TDir2)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color);
 	}
 
 	// Fourth row (y = 3)
 	if constexpr (IsAnyOf(Direction::SouthEast, TDir1, TDir2)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color);
 	}
 }
 
@@ -531,44 +566,44 @@ template <Direction TDir>
 void DrawLava(const Surface &out, Point center, uint8_t color)
 {
 	if constexpr (IsAnyOf(TDir, Direction::NorthWest, Direction::North, Direction::NorthEast, Direction::NoDirection)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color); // north corner
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileUp), color); // north corner
 	}
 	if constexpr (IsNoneOf(TDir, Direction::South, Direction::SouthEast, Direction::East)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color); // northwest edge
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);             // northwest edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileUp), color); // northwest edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None), color);             // northwest edge
 	}
 	if constexpr (IsAnyOf(TDir, Direction::SouthWest, Direction::West, Direction::NorthWest, Direction::NoDirection)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color); // west corner
+		SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), color); // west corner
 	}
 	if constexpr (IsAnyOf(TDir, Direction::South, Direction::SouthWest, Direction::West, Direction::NorthWest, Direction::SouthEast, Direction::NoDirection)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);             // southwest edge
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color); // southwest edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), color);             // southwest edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), color); // southwest edge
 	}
 	if constexpr (IsAnyOf(TDir, Direction::South, Direction::SouthWest, Direction::SouthEast, Direction::NoDirection)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color); // south corner
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), color); // south corner
 	}
 	if constexpr (IsAnyOf(TDir, Direction::South, Direction::SouthWest, Direction::NorthEast, Direction::East, Direction::SouthEast, Direction::NoDirection)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);             // southeast edge
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color); // southeast edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), color);             // southeast edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), color); // southeast edge
 	}
 	if constexpr (IsAnyOf(TDir, Direction::NorthEast, Direction::East, Direction::SouthEast, Direction::NoDirection)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color); // east corner
+		SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), color); // east corner
 	}
 	if constexpr (IsNoneOf(TDir, Direction::South, Direction::SouthWest, Direction::West)) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color); // northeast edge
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);             // northeast edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileUp), color); // northeast edge
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None), color);             // northeast edge
 	}
 	if constexpr (TDir != Direction::South) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::None), color); // north center
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::None), color); // north center
 	}
 	if constexpr (TDir != Direction::East) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color); // west center
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::QuarterTileDown), color); // west center
 	}
 	if constexpr (TDir != Direction::West) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color); // east center
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::QuarterTileDown), color); // east center
 	}
 	if constexpr (TDir != Direction::North) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color); // south center
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::HalfTileDown), color); // south center
 	}
 }
 
@@ -643,12 +678,12 @@ void DrawMapVerticalGrate(const Surface &out, Point center, uint8_t colorDim)
 	const Point pos2 = center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None);
 	const Point pos3 = center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::None) + AmOffset(AmWidthOffset::EighthTileLeft, AmHeightOffset::EighthTileDown);
 
-	SetMapPixel(out, pos1 + Displacement { 0, 1 }, 0);
-	SetMapPixel(out, pos2 + Displacement { 0, 1 }, 0);
-	SetMapPixel(out, pos3 + Displacement { 0, 1 }, 0);
-	SetMapPixel(out, pos1, colorDim);
-	SetMapPixel(out, pos2, colorDim);
-	SetMapPixel(out, pos3, colorDim);
+	SetMapDot(out, pos1 + Displacement { 0, 1 }, 0);
+	SetMapDot(out, pos2 + Displacement { 0, 1 }, 0);
+	SetMapDot(out, pos3 + Displacement { 0, 1 }, 0);
+	SetMapDot(out, pos1, colorDim);
+	SetMapDot(out, pos2, colorDim);
+	SetMapDot(out, pos3, colorDim);
 }
 
 /**
@@ -660,12 +695,12 @@ void DrawMapHorizontalGrate(const Surface &out, Point center, uint8_t colorDim)
 	const Point pos2 = center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None);
 	const Point pos3 = center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::None) + AmOffset(AmWidthOffset::EighthTileRight, AmHeightOffset::EighthTileDown);
 
-	SetMapPixel(out, pos1 + Displacement { 0, 1 }, 0);
-	SetMapPixel(out, pos2 + Displacement { 0, 1 }, 0);
-	SetMapPixel(out, pos3 + Displacement { 0, 1 }, 0);
-	SetMapPixel(out, pos1, colorDim);
-	SetMapPixel(out, pos2, colorDim);
-	SetMapPixel(out, pos3, colorDim);
+	SetMapDot(out, pos1 + Displacement { 0, 1 }, 0);
+	SetMapDot(out, pos2 + Displacement { 0, 1 }, 0);
+	SetMapDot(out, pos3 + Displacement { 0, 1 }, 0);
+	SetMapDot(out, pos1, colorDim);
+	SetMapDot(out, pos2, colorDim);
+	SetMapDot(out, pos3, colorDim);
 }
 
 /**
@@ -764,10 +799,10 @@ void DrawCaveWallConnections(const Surface &out, Point center, AutomapTile swTil
 void DrawCaveHorizontalDirt(const Surface &out, Point center, AutomapTile tile, AutomapTile swTile, uint8_t colorDim)
 {
 	if (swTile.hasFlag(AutomapTile::Flags::Dirt) || (leveltype != DTYPE_TOWN && IsNoneOf(tile.type, AutomapTile::Types::CaveHorizontalWood, AutomapTile::Types::CaveHorizontalWoodCross, AutomapTile::Types::CaveWoodCross, AutomapTile::Types::CaveLeftWoodCross))) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), colorDim);
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), colorDim);
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), colorDim);
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileLeft, AmHeightOffset::QuarterTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileLeft, AmHeightOffset::HalfTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileLeft, AmHeightOffset::ThreeQuartersTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
 	}
 }
 
@@ -800,10 +835,10 @@ void DrawCaveHorizontal(const Surface &out, Point center, AutomapTile tile, Auto
 void DrawCaveVerticalDirt(const Surface &out, Point center, AutomapTile tile, AutomapTile seTile, uint8_t colorDim)
 {
 	if (seTile.hasFlag(AutomapTile::Flags::Dirt) || (leveltype != DTYPE_TOWN && IsNoneOf(tile.type, AutomapTile::Types::CaveVerticalWood, AutomapTile::Types::CaveVerticalWoodCross, AutomapTile::Types::CaveWoodCross, AutomapTile::Types::CaveRightWoodCross))) {
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), colorDim);
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), colorDim);
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::QuarterTileRight, AmHeightOffset::ThreeQuartersTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::HalfTileRight, AmHeightOffset::HalfTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::ThreeQuartersTileRight, AmHeightOffset::QuarterTileDown), colorDim);
 	}
 }
 
@@ -851,8 +886,8 @@ void DrawMapEllipse(const Surface &out, Point from, int radius, uint8_t colorInd
 	from.x -= radius;
 
 	// Initial point
-	SetMapPixel(out, { from.x, from.y + b }, colorIndex);
-	SetMapPixel(out, { from.x, from.y - b }, colorIndex);
+	SetMapDot(out, { from.x, from.y + b }, colorIndex);
+	SetMapDot(out, { from.x, from.y - b }, colorIndex);
 
 	// Initialize the parameters
 	int p1 = (b * b) - (a * a * b) + ((a * a) / 4);
@@ -867,10 +902,10 @@ void DrawMapEllipse(const Surface &out, Point from, int radius, uint8_t colorInd
 			p1 += (2 * b * b * x) - (2 * a * a * y) + (b * b);
 		}
 
-		SetMapPixel(out, { from.x + x, from.y + y }, colorIndex);
-		SetMapPixel(out, { from.x - x, from.y + y }, colorIndex);
-		SetMapPixel(out, { from.x + x, from.y - y }, colorIndex);
-		SetMapPixel(out, { from.x - x, from.y - y }, colorIndex);
+		SetMapDot(out, { from.x + x, from.y + y }, colorIndex);
+		SetMapDot(out, { from.x - x, from.y + y }, colorIndex);
+		SetMapDot(out, { from.x + x, from.y - y }, colorIndex);
+		SetMapDot(out, { from.x - x, from.y - y }, colorIndex);
 	}
 
 	// Initialize the second parameter for Region 2
@@ -886,10 +921,10 @@ void DrawMapEllipse(const Surface &out, Point from, int radius, uint8_t colorInd
 			p2 += (2 * b * b * x) - (2 * a * a * y) + (a * a);
 		}
 
-		SetMapPixel(out, { from.x + x, from.y + y }, colorIndex);
-		SetMapPixel(out, { from.x - x, from.y + y }, colorIndex);
-		SetMapPixel(out, { from.x + x, from.y - y }, colorIndex);
-		SetMapPixel(out, { from.x - x, from.y - y }, colorIndex);
+		SetMapDot(out, { from.x + x, from.y + y }, colorIndex);
+		SetMapDot(out, { from.x - x, from.y + y }, colorIndex);
+		SetMapDot(out, { from.x + x, from.y - y }, colorIndex);
+		SetMapDot(out, { from.x - x, from.y - y }, colorIndex);
 	}
 }
 
@@ -1115,7 +1150,7 @@ void DrawAutomapTile(const Surface &out, Point center, Point map)
 		break;
 	case AutomapTile::Types::CaveCross:
 		// Add the missing dirt pixel
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
 		[[fallthrough]];
 	case AutomapTile::Types::CaveWoodCross:
 	case AutomapTile::Types::CaveRightWoodCross:
@@ -1134,7 +1169,7 @@ void DrawAutomapTile(const Surface &out, Point center, Point map)
 	case AutomapTile::Types::CaveBottomCorner:
 		// Add the missing dirt pixel
 		// BUGFIX: A tile in poisoned water supply isn't drawing this pixel
-		SetMapPixel(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
+		SetMapDot(out, center + AmOffset(AmWidthOffset::None, AmHeightOffset::FullTileDown), colorDim);
 		break;
 	case AutomapTile::Types::None:
 		break;
@@ -1430,9 +1465,8 @@ void DrawAutomapPlr(const Surface &out, const Displacement &myPlayerOffset, cons
 	}
 }
 
-/**
- * @brief Renders game info, such as the name of the current level, and in multi player the name of the game and the game password.
- */
+} // namespace
+
 void DrawAutomapText(const Surface &out)
 {
 	Point linePosition { 8, 8 };
@@ -1544,6 +1578,8 @@ void DrawAutomapText(const Surface &out)
 #endif
 }
 
+namespace {
+
 std::unique_ptr<AutomapTile[]> LoadAutomapData(size_t &tileCount)
 {
 	switch (leveltype) {
@@ -1580,7 +1616,8 @@ void UpdateMinimapRect()
 {
 #ifdef __3DS__
 	// Borderless panel, flush with the top-right of the native viewport.
-	MinimapRect = Rectangle { { GetViewportWidth() - 133, 0 }, { 133, 76 } };
+	// 178x102 world pixels are 133x76 pixels on the screen.
+	MinimapRect = Rectangle { { GetViewportWidth() - 178, 0 }, { 178, 102 } };
 	return;
 #endif
 	// Set the dimensions and screen position of the minimap relative to the screen dimensions
@@ -1810,10 +1847,11 @@ void DrawAutomap(const Surface &out)
 
 	const int scale = (GetAutomapType() == AutomapType::Minimap) ? MinimapScale : AutoMapScale;
 	const int d = (scale * 64) / 100;
-	int cells = (2 * (GetViewportWidth() / 2 / d)) + 1;
-	if (((GetViewportWidth() / 2) % d) != 0)
+	const int mapWidth = GetViewportWidth();
+	int cells = (2 * (mapWidth / 2 / d)) + 1;
+	if (((mapWidth / 2) % d) != 0)
 		cells++;
-	if (((GetViewportWidth() / 2) % d) >= (scale * 32) / 100)
+	if (((mapWidth / 2) % d) >= (scale * 32) / 100)
 		cells++;
 	if ((myPlayerOffset.deltaX + myPlayerOffset.deltaY) != 0)
 		cells++;
@@ -1904,10 +1942,272 @@ void DrawAutomap(const Surface &out)
 		SearchAutomapItem(out, myPlayerOffset, std::max(MAXDUNX, MAXDUNY), ShouldHighlightDebugAutomapTile);
 #endif
 
-#ifdef __3DS__
-	if (GetAutomapType() != AutomapType::Minimap)
+#ifndef __3DS__ // drawn by DrawView on the UI layer, where text is not shrunk
+	DrawAutomapText(out);
 #endif
-		DrawAutomapText(out);
+}
+
+namespace {
+
+constexpr int HudMapNearScale = 25;
+/** Half of the near scale, so every line of a tile keeps its shape. */
+constexpr int HudMapWideScale = 13;
+constexpr Size HudMapCanvas { 340, 180 };
+
+bool IsOnHudMap(const Player &player)
+{
+	return player.isOnActiveLevel() && player.plractive && !player._pLvlChanging && (&player == MyPlayer || player.friendlyMode);
+}
+
+/** Draws a square marker that stays visible at every zoom. */
+void DrawHudMapPlayer(const Surface &out, Rectangle rect, Point position, const Player &player)
+{
+	for (int dy = -2; dy <= 2; dy++) {
+		for (int dx = -2; dx <= 2; dx++) {
+			const Point pixel = position + Displacement { dx, dy };
+			if (rect.contains(pixel))
+				out.SetPixel(pixel, std::max(std::abs(dx), std::abs(dy)) == 2 ? 0 : GetPlayerMapColor(player.getId()));
+		}
+	}
+}
+
+/** Draws every explored tile of the level, shrunk only as much as needed to fit in rect. */
+void DrawWholeHudMap(const Surface &out, Rectangle rect)
+{
+	static std::optional<OwnedSurface> canvas;
+	if (!canvas)
+		canvas.emplace(HudMapCanvas);
+	const Surface &map = *canvas;
+	FillRect(map, 0, 0, map.w(), map.h(), 0);
+	MinimapRect = { { 0, 0 }, HudMapCanvas };
+
+	const Displacement stepX = AmOffset(AmWidthOffset::FullTileRight, AmHeightOffset::FullTileDown);
+	const Point origin { HudMapCanvas.width / 2, 8 };
+	for (int y = 0; y < DMAXY; y++) {
+		for (int x = 0; x < DMAXX; x++) {
+			if (AutomapView[x][y] != MAP_EXP_NONE)
+				DrawAutomapTile(map, origin + Displacement { (x - y) * stepX.deltaX, (x + y) * stepX.deltaY }, { x, y });
+		}
+	}
+
+	Point min { map.w(), map.h() };
+	Point max { -1, -1 };
+	const auto include = [&min, &max](Point p) {
+		min = { std::min(min.x, p.x), std::min(min.y, p.y) };
+		max = { std::max(max.x, p.x), std::max(max.y, p.y) };
+	};
+	for (int y = 0; y < map.h(); y++) {
+		const uint8_t *row = map.at(0, y);
+		for (int x = 0; x < map.w(); x++) {
+			if (row[x] != 0)
+				include({ x, y });
+		}
+	}
+
+	// World tiles are half a map tile. The dungeon starts at tile 16, the town map at tile 8.
+	const int border = leveltype == DTYPE_TOWN ? 8 : 16;
+	const auto playerPosition = [&](const Player &player) {
+		const Point tile = player.position.tile;
+		return origin + Displacement { (tile.x - tile.y) * stepX.deltaX / 2, (tile.x + tile.y - 2 * border) * stepX.deltaY / 2 };
+	};
+	include(playerPosition(*MyPlayer));
+
+	const Size size { max.x - min.x + 1, max.y - min.y + 1 };
+	const Size room { rect.size.width - 8, rect.size.height - 8 };
+	// 8.8 fixed point, never enlarged.
+	const int scale = std::min({ 256, room.width * 256 / size.width, room.height * 256 / size.height });
+	const Point corner = rect.position + Displacement { (rect.size.width - size.width * scale / 256) / 2, (rect.size.height - size.height * scale / 256) / 2 };
+	const auto toWindow = [&](Point p) { return corner + Displacement { (p.x - min.x) * scale / 256, (p.y - min.y) * scale / 256 }; };
+	// Shrinking merges pixels. Dim lines go first so that doors and stairs stay visible.
+	for (const bool bright : { false, true }) {
+		for (int y = min.y; y <= max.y; y++) {
+			const uint8_t *row = map.at(0, y);
+			for (int x = min.x; x <= max.x; x++) {
+				if (row[x] != 0 && (row[x] != MapColorsDim) == bright)
+					out.SetPixel(toWindow({ x, y }), row[x]);
+			}
+		}
+	}
+
+	for (const Player &player : Players) {
+		if (IsOnHudMap(player))
+			DrawHudMapPlayer(out, rect, toWindow(playerPosition(player)), player);
+	}
+}
+
+/** Parts of a map tile in which positions on the scrolling map are measured. */
+constexpr int HudMapTileFraction = 64 * AnimationInfo::baseValueFraction;
+
+/** A position in world tiles, along the two screen axes of the map. */
+Displacement HudMapPosition(Point tile)
+{
+	const int border = leveltype == DTYPE_TOWN ? 8 : 16;
+	return Displacement { tile.x - tile.y, tile.x + tile.y - 2 * border } * (HudMapTileFraction / 2);
+}
+
+/** Where the player is on the map. Moves evenly while walking. */
+Displacement HudMapPlayerPosition(const Player &player)
+{
+	Displacement position = HudMapPosition(player.position.tile);
+	if (player.isWalking()) {
+		const Displacement step { player._pdir };
+		position += Displacement { step.deltaX - step.deltaY, step.deltaX + step.deltaY } * (32 * player.AnimInfo.getAnimationProgress());
+	}
+	return position;
+}
+
+/** The scrolling map moves by quarters of a pixel. */
+constexpr int HudMapSubpixels = 4;
+
+/** A position in quarters of a map pixel. */
+Displacement HudMapSubpixelPosition(Displacement position)
+{
+	const Displacement step = AmOffset(AmWidthOffset::FullTileRight, AmHeightOffset::FullTileDown);
+	constexpr int Divisor = HudMapTileFraction / HudMapSubpixels;
+	const auto floorDivide = [](int value) { return value >= 0 ? value / Divisor : -((-value + Divisor - 1) / Divisor); };
+	return { floorDivide(position.deltaX * step.deltaX + Divisor / 2), floorDivide(position.deltaY * step.deltaY + Divisor / 2) };
+}
+
+/** Mixes two colors; weight is how many quarters of b to use. */
+DVL_ALWAYS_INLINE uint8_t MixHudMapColors(uint8_t a, uint8_t b, int weight)
+{
+	if (weight == 0 || a == b)
+		return a;
+	const uint8_t half = paletteTransparencyLookup[a][b];
+	if (weight == 2)
+		return half;
+	return paletteTransparencyLookup[weight == 1 ? a : b][half];
+}
+
+/**
+ * @brief Draws the surroundings of the player.
+ *
+ * Thin bright lines that jump from pixel to pixel flash on the screen. So the map is drawn on a canvas at a whole
+ * pixel, with lines two pixels thick, and then copied to the screen displaced by the remaining fraction of a pixel.
+ */
+void DrawNearHudMap(const Surface &out, Rectangle rect)
+{
+	// One more row above to thicken lines, and one more row and column to mix with.
+	static std::optional<OwnedSurface> buffer;
+	const Size canvasSize { rect.size.width + 1, rect.size.height + 2 };
+	if (!buffer || buffer->w() != canvasSize.width || buffer->h() != canvasSize.height)
+		buffer.emplace(canvasSize);
+	const Surface &canvas = *buffer;
+	FillRect(canvas, 0, 0, canvas.w(), canvas.h(), 0);
+	MinimapRect = { { 0, 0 }, canvasSize };
+
+	const Displacement step = AmOffset(AmWidthOffset::FullTileRight, AmHeightOffset::FullTileDown);
+	const Displacement scroll = HudMapSubpixelPosition(HudMapPlayerPosition(*MyPlayer));
+	const Displacement fraction { scroll.deltaX & (HudMapSubpixels - 1), scroll.deltaY & (HudMapSubpixels - 1) };
+	const Displacement whole { (scroll.deltaX - fraction.deltaX) / HudMapSubpixels, (scroll.deltaY - fraction.deltaY) / HudMapSubpixels };
+	const Displacement toCanvas { rect.position.x, rect.position.y - 1 };
+	const Point origin = rect.Center() - toCanvas - whole;
+	const Rectangle visible { Point { 0, 0 } - Displacement { step.deltaX * 2, step.deltaY * 4 },
+		{ canvasSize.width + step.deltaX * 4, canvasSize.height + step.deltaY * 8 } };
+	for (const HudMapPass pass : { HudMapPass::Areas, HudMapPass::Lines }) {
+		CurrentHudMapPass = pass;
+		for (int y = 0; y < DMAXY; y++) {
+			for (int x = 0; x < DMAXX; x++) {
+				if (AutomapView[x][y] == MAP_EXP_NONE)
+					continue;
+				const Point tile = origin + Displacement { (x - y) * step.deltaX, (x + y) * step.deltaY };
+				if (visible.contains(tile))
+					DrawAutomapTile(canvas, tile, { x, y });
+			}
+		}
+	}
+	CurrentHudMapPass = HudMapPass::None;
+	if (AutoMapShowItems) {
+		const Point position = MyPlayer->position.tile;
+		for (int y = std::max(position.y - 8, 0); y < std::min(position.y + 8, MAXDUNY); y++) {
+			for (int x = std::max(position.x - 8, 0); x < std::min(position.x + 8, MAXDUNX); x++) {
+				if (dItem[x][y] == 0)
+					continue;
+				const Displacement item = HudMapSubpixelPosition(HudMapPosition({ x, y }));
+				DrawDiamond(canvas, origin + Displacement { item.deltaX / HudMapSubpixels, item.deltaY / HudMapSubpixels } - Displacement { 0, AmLine(AmLineLength::FullTile) }, MapColorsItem);
+			}
+		}
+	}
+
+	// Every line has a black shadow below it. Paint it like the line, from the bottom up so that it only grows once.
+	const auto isArea = [](uint8_t color) { return color == MapColorsDim + 3 || color == MapColorsLava + 2 || color == MapColorsWater + 2 || color == MapColorsAcid + 2; };
+	for (int y = canvas.h() - 1; y > 0; y--) {
+		uint8_t *row = canvas.at(0, y);
+		const uint8_t *above = canvas.at(0, y - 1);
+		for (int x = 0; x < canvas.w(); x++) {
+			if (row[x] == 0 && above[x] != 0 && !isArea(above[x]))
+				row[x] = above[x];
+		}
+	}
+
+	for (int y = 0; y < rect.size.height; y++) {
+		const uint8_t *top = canvas.at(0, y + 1);
+		const uint8_t *bottom = fraction.deltaY != 0 ? canvas.at(0, y + 2 < canvas.h() ? y + 2 : y + 1) : top;
+		uint8_t *dst = out.at(rect.position.x, rect.position.y + y);
+		for (int x = 0; x < rect.size.width; x++) {
+			if ((top[x] | top[x + 1] | bottom[x] | bottom[x + 1]) == 0)
+				continue;
+			const uint8_t color = MixHudMapColors(MixHudMapColors(top[x], top[x + 1], fraction.deltaX),
+			    MixHudMapColors(bottom[x], bottom[x + 1], fraction.deltaX), fraction.deltaY);
+			if (color != 0)
+				dst[x] = color;
+		}
+	}
+
+	for (const Player &player : Players) {
+		if (!IsOnHudMap(player))
+			continue;
+		const Displacement distance = HudMapSubpixelPosition(HudMapPlayerPosition(player)) - scroll;
+		DrawHudMapPlayer(out, rect, rect.Center() + Displacement { distance.deltaX / HudMapSubpixels, distance.deltaY / HudMapSubpixels }, player);
+	}
+}
+
+/** Runs a function with the automap set up for the HUD map, and then restores the overlay map of the top screen. */
+template <typename F>
+void WithHudMapState(Rectangle rect, F &&function)
+{
+	const AutomapType savedType = CurrentAutomapType;
+	const int savedScale = MinimapScale;
+	const Rectangle savedRect = MinimapRect;
+	CurrentAutomapType = AutomapType::Minimap;
+	MinimapScale = *GetOptions().Gameplay.hudMapZoom == 0 ? HudMapNearScale : HudMapWideScale;
+	MinimapRect = rect;
+	function();
+	CurrentAutomapType = savedType;
+	MinimapScale = savedScale;
+	MinimapRect = savedRect;
+}
+
+} // namespace
+
+void DrawHudMap(const Surface &out, Rectangle rect)
+{
+	DrawHalfTransparentRectTo(out, rect.position.x, rect.position.y, rect.size.width, rect.size.height);
+	WithHudMapState(rect, [&] {
+		if (*GetOptions().Gameplay.hudMapZoom == 2)
+			DrawWholeHudMap(out, rect);
+		else
+			DrawNearHudMap(out, rect);
+	});
+}
+
+Displacement HudMapScroll()
+{
+	Displacement scroll;
+	WithHudMapState(MinimapRect, [&] {
+		const Player &player = *MyPlayer;
+		// The whole map does not scroll; only the marker moves.
+		scroll = *GetOptions().Gameplay.hudMapZoom == 2
+		    ? Displacement { player.position.tile.x, player.position.tile.y }
+		    : HudMapSubpixelPosition(HudMapPlayerPosition(player));
+	});
+	return scroll;
+}
+
+void CycleHudMapZoom()
+{
+	auto &zoom = GetOptions().Gameplay.hudMapZoom;
+	zoom.SetValue((*zoom + 1) % 3);
 }
 
 void UpdateAutomapExplorer(Point map, MapExplorationType explorer)

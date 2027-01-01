@@ -48,6 +48,7 @@
 #include "game_mode.hpp"
 #include "gmenu.h"
 #include "headless_mode.hpp"
+#include "hellspawn_quests.hpp"
 #include "help.h"
 #include "hwcursor.hpp"
 #include "init.hpp"
@@ -819,6 +820,10 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 			ClxDrawOutlineSkipColorZero(out, OutlineColorsTowner, position, sprite);
 		}
 		ClxDraw(out, position, sprite);
+		if (TownerHasNewQuest(towner._ttype)) {
+			DrawString(out, "!", Rectangle { Point { position.x, position.y - sprite.height() - 6 }, Size { sprite.width(), 26 } },
+			    { .flags = UiFlags::AlignCenter | UiFlags::ColorGold | UiFlags::FontSize24 });
+		}
 		return;
 	}
 
@@ -1403,7 +1408,7 @@ void DrawView(const Surface &out, Point startPosition)
 	if (ctrOpaqueTopPanel) {
 		CtrWorldClearUiKeys(out);
 	} else {
-		// Render the native 400x240 world view; UI pixels stay independent. The top of
+		// Render the camera view to its own buffer; UI pixels stay independent. The top of
 		// `out` is cleared to the key index, so the presenter shows the world in
 		// every pixel that the UI below does not draw.
 		CtrWorldBeginFrame(out);
@@ -1413,6 +1418,8 @@ void DrawView(const Surface &out, Point startPosition)
 		DrawGame(worldOut, startPosition, offset);
 		if (AutomapActive && !gmenu_is_active()) {
 			DrawAutomap(worldOut.subregion(0, 0, GetViewportWidth(), GetViewportHeight()));
+			if (GetAutomapType() != AutomapType::Minimap)
+				DrawAutomapText(out);
 		}
 #ifdef _DEBUG
 		bool debugGridTextNeeded = IsDebugGridTextNeeded();
@@ -1597,9 +1604,9 @@ void DrawView(const Surface &out, Point startPosition)
 			if (IsStashOpen)
 				DrawCtrStashItems(*TopPanelBuffer);
 			if (!IsStashOpen) {
-				DrawString(*TopPanelBuffer, _("(L) Character"), { { 16, 22 }, { 170, 24 } },
+				DrawString(*TopPanelBuffer, _("< Character"), { { 16, 22 }, { 170, 24 } },
 				    { .flags = UiFlags::ColorWhitegold | UiFlags::KerningFitSpacing });
-				DrawString(*TopPanelBuffer, _("(R) Spell Book"), { { 218, 22 }, { 170, 24 } },
+				DrawString(*TopPanelBuffer, _("Spell Book >"), { { 218, 22 }, { 170, 24 } },
 				    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignRight | UiFlags::KerningFitSpacing });
 				DrawString(*TopPanelBuffer, _("(Y) Drop"), { { 16, 207 }, { 150, 18 } },
 				    { .flags = UiFlags::ColorWhitegold | UiFlags::KerningFitSpacing });
@@ -2177,10 +2184,18 @@ void DrawCtrBottomHud(const Surface &out)
 	mix(showHP ? 1 : 0);
 	mix(showMana ? 1 : 0);
 	mix(wavePhase);
+	mix(*GetOptions().Gameplay.hudMapZoom);
+	if (!SpellbookFlag) {
+		// The map moves at the same pace as the world.
+		const Displacement mapScroll = HudMapScroll();
+		mix(static_cast<uint32_t>(mapScroll.deltaX));
+		mix(static_cast<uint32_t>(mapScroll.deltaY));
+	}
 	mix(SpellbookFlag ? 1 : 0);
 	mix(MyPlayerIsDead ? 1 : 0);
 	mix(gmenuActive ? 1 : 0);
 	mix(draggedBeltSlot);
+	mix(CtrSelectedBeltSlot());
 	mix(draggedPos.x);
 	mix(draggedPos.y);
 	mix(pcursinvitem);

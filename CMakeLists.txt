@@ -38,7 +38,7 @@ cmake_dependent_option(PACKET_ENCRYPTION "Encrypt network packets" ON "NOT NONET
 if(CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg.cmake$")
   option(USE_GETTEXT_FROM_VCPKG "Add vcpkg dependency for gettext[tools] for compiling translations" OFF)
 endif()
-option(BUILD_TESTING "Build tests." ON)
+option(BUILD_TESTING "The PC unit tests are not part of this repository." OFF)
 
 # These must be included after the options above but before the `project` call.
 include(VcPkgManifestFeatures)
@@ -89,6 +89,10 @@ set(PROJECT_VERSION_WITH_SUFFIX "${VERSION_PREFIX}${VERSION_SUFFIX}")
 # Platform definitions can override options and we want `cmake_dependent_option` to see the effects.
 # Note that a few options are still defined before this because they're needed by `VcPkgManifestFeatures.cmake`.
 include(Platforms)
+
+if(NOT NINTENDO_3DS)
+  message(FATAL_ERROR "Diablo3DS only builds for Nintendo 3DS. Configure with -DCMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/3DS.cmake")
+endif()
 
 # This built-in CMake module adds a BUILD_TESTING option (ON by default).
 # Must be included in the top-level `CMakeLists.txt` after calling `project`.
@@ -373,7 +377,7 @@ add_subdirectory(Source)
 
 set(BIN_TARGET devilutionx)
 if(NINTENDO_3DS)
-  set(BIN_TARGET devil-3ds.elf)
+  set(BIN_TARGET diablo3ds.elf)
 elseif(TARGET_PLATFORM STREQUAL "dos")
   set(BIN_TARGET devx)
 endif()
@@ -386,10 +390,7 @@ else()
   add_executable(${BIN_TARGET}
     WIN32
     MACOSX_BUNDLE
-    Source/main.cpp
-    Packaging/windows/devilutionx.exe.manifest
-    Packaging/windows/devilutionx.rc
-    Packaging/apple/LaunchScreen.storyboard)
+    Source/main.cpp)
 
     if(CMAKE_STRIP AND NOT DEVILUTIONX_DISABLE_STRIP AND NOT EMSCRIPTEN)
       add_custom_command(
@@ -437,10 +438,6 @@ endif()
 
 if(NOT USE_SDL1 AND NOT UWP_LIB)
   target_link_libraries(${BIN_TARGET} PUBLIC ${SDL2_MAIN})
-endif()
-
-if(BUILD_TESTING)
-  include(Tests)
 endif()
 
 include(functions/set_relative_file_macro)
@@ -556,11 +553,15 @@ if(PS4)
 endif()
 
 if(NINTENDO_3DS)
-  set(APP_TITLE       "Devil-3Ds")
+  set(APP_TITLE       "Diablo3DS")
   set(APP_DESCRIPTION "Diablo for Nintendo 3DS")
-  set(APP_AUTHOR      "Karolynaz")
+  set(APP_AUTHOR      "Myke950911")
   set(APP_ICON        "${PROJECT_SOURCE_DIR}/Packaging/ctr/icon.png")
-  set(APP_BANNER      "${PROJECT_SOURCE_DIR}/Packaging/ctr/banner.png")
+  # Animated banner if it is there; otherwise the still picture of Devil-3Ds.
+  set(APP_BANNER      "${PROJECT_SOURCE_DIR}/Packaging/ctr/banner.cgfx")
+  if(NOT EXISTS "${APP_BANNER}")
+    set(APP_BANNER    "${PROJECT_SOURCE_DIR}/Packaging/ctr/banner.png")
+  endif()
   set(APP_AUDIO       "${PROJECT_SOURCE_DIR}/assets/sfx/ctr/banner.wav")
   set(APP_RSF         "${PROJECT_SOURCE_DIR}/Packaging/ctr/template.rsf")
   file(STRINGS "${PROJECT_SOURCE_DIR}/PORT_VERSION" CTR_PACKAGE_VERSION LIMIT_COUNT 1)

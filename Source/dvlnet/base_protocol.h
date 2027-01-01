@@ -100,8 +100,14 @@ plr_t base_protocol<P>::get_master()
 template <class P>
 std::expected<void, PacketError> base_protocol<P>::wait_network()
 {
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+	// Finding and joining a nearby console takes longer than reaching a network.
+	constexpr int Attempts = 1500;
+#else
 	// wait for ZeroTier for 5 seconds
-	for (auto i = 0; i < 500; ++i) {
+	constexpr int Attempts = 500;
+#endif
+	for (auto i = 0; i < Attempts; ++i) {
 		std::expected<bool, PacketError> status = proto.network_online();
 		if (!status.has_value())
 			return std::unexpected(std::move(status).error());
@@ -112,7 +118,11 @@ std::expected<void, PacketError> base_protocol<P>::wait_network()
 #endif
 		SDL_Delay(10);
 	}
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+	return std::unexpected("Nearby 3DS not found");
+#else
 	return std::unexpected("Timeout waiting for ZeroTier network initialization");
+#endif
 }
 
 template <class P>
@@ -214,6 +224,9 @@ int base_protocol<P>::create(std::string_view addrstr)
 {
 	gamename = addrstr;
 	isGameHost_ = true;
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+	proto.prepare_host(true);
+#endif
 
 	std::expected<void, PacketError> isReady = wait_network();
 	if (!isReady.has_value()) {
@@ -236,6 +249,9 @@ int base_protocol<P>::join(std::string_view addrstr)
 {
 	gamename = addrstr;
 	isGameHost_ = false;
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+	proto.prepare_host(false);
+#endif
 #ifdef __3DS__
 	CtrZeroTierLogStage("game join started");
 #endif

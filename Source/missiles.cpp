@@ -36,6 +36,7 @@
 #include "engine/render/scrollrt.h"
 #include "engine/world_tile.hpp"
 #include "function_ref.hpp"
+#include "hellspawn_quests.hpp"
 #include "interfac.h"
 #include "items.h"
 #include "levels/gendung.h"
@@ -2104,6 +2105,11 @@ void AddTownPortal(Missile &missile, AddMissileParameter &parameter)
 		} else {
 			missile._miDelFlag = true;
 		}
+	}
+
+	if (!missile._miDelFlag && missile.sourcePlayer() == MyPlayer && OpenButcherLair(*MyPlayer, missile.position.tile)) {
+		missile._miDelFlag = true;
+		return;
 	}
 
 	missile.duration = 100;

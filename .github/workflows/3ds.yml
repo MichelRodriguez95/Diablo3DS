@@ -58,7 +58,7 @@ jobs:
       - name: Check nested asset cleanup
         run: cmake -DTEST_DIRECTORY="$PWD/build/asset-trim-regression" -P tools/tests/test_asset_trimming.cmake
 
-      - name: Build Devil-3Ds
+      - name: Build Diablo3DS
         run: cmake --build build -- -k 100
 
       - name: Verify bundled package assets
@@ -71,20 +71,20 @@ jobs:
         if: ${{ !env.ACT }}
         uses: actions/upload-artifact@v7
         with:
-          name: devil-3ds-debug-symbols
-          path: ./build/devil-3ds.elf.elf
+          name: diablo3ds-debug-symbols
+          path: ./build/diablo3ds.elf.elf
           if-no-files-found: error
 
       - name: Upload 3dsx Package
         if: ${{ !env.ACT }}
         uses: actions/upload-artifact@v7
         with:
-          name: devil-3ds.3dsx
-          path: ./build/devil-3ds.3dsx
+          name: diablo3ds.3dsx
+          path: ./build/diablo3ds.3dsx
 
       - name: Upload cia Package
         if: ${{ !env.ACT }}
         uses: actions/upload-artifact@v7
         with:
-          name: devil-3ds.cia
-          path: ./build/devil-3ds.cia
+          name: diablo3ds.cia
+          path: ./build/diablo3ds.cia

@@ -45,13 +45,16 @@ int main() {
     check(CtrScreenToTop({x, 240}, 640) == Point(-1, -1));
     const Point top = CtrScreenToTop({x, 120}, 640);
     check(top.x >= 0 && top.x < 400 && top.y == 120);
-    // Cursor hit testing must invert the presenter's source-column sampling.
-    check(CtrScreenToWorld({x, 120}, 640).x == CtrInverseColumn(x, 400));
+    // The camera shows 534x320 world pixels on the 400x240 screen: a 4:3 reduction.
+    const Point world = CtrScreenToWorld({x, 120}, 640);
+    check(world.y == 160 && world.x >= 0 && world.x < CtrWorldWidth());
+    check((world.x * 3 + 3) / 4 == top.x);
+    // Labels anchored to a world point must come back to the same UI position.
+    const Point back = CtrWorldToScreen(world, 640);
+    check(back.y == 120 && back.x - x <= 3 && x - back.x <= 3);
   }
   for (int x = 0; x < 400; ++x) {
     check(CtrScreenToTop(CtrTopToScreen({x, 120}, 640), 640) == Point(x, 120));
-    const int sourceColumn = CtrNativeColumn(x, 400);
-    check(CtrScreenToWorld({sourceColumn, 0}, 640).x == x);
   }
   for(bool hellfire : {false,true}) {
     Rectangle previous {};

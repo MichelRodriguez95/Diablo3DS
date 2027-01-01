@@ -9,7 +9,9 @@ import subprocess
 import sys
 import tempfile
 
-source = Path(sys.argv[1]).read_text()
+from dependency_paths import dependency
+
+source = dependency('SDL_error.c').read_text()
 formatter = source[source.index('static const char *SDL_LookupString'):source.index('/* Very common errors')]
 calls = []
 for file in ['Source/dvlnet/base_protocol.h', 'Source/dvlnet/tcp_client.cpp']:

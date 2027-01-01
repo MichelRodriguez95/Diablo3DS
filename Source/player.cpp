@@ -33,6 +33,7 @@
 #include "game_mode.hpp"
 #include "gamemenu.h"
 #include "headless_mode.hpp"
+#include "hellspawn_quests.hpp"
 #include "help.h"
 #include "inv_iterators.hpp"
 #include "levels/tile_properties.hpp"
@@ -46,6 +47,7 @@
 #include "nthread.h"
 #include "objects.h"
 #include "options.h"
+#include "platform/ctr/walk_speed.hpp"
 #include "player.h"
 #include "qol/autopickup.h"
 #include "qol/stash.h"
@@ -145,6 +147,9 @@ void StartWalkAnimation(Player &player, Direction dir, bool pmWillBeCalled)
 	int8_t skippedFrames = -2;
 	if (leveltype == DTYPE_TOWN && sgGameInitInfo.bRunInTown != 0)
 		skippedFrames = 2;
+#ifdef __3DS__
+	skippedFrames += CtrEvenWalkSkippedFrames(dir, leveltype == DTYPE_TOWN && sgGameInitInfo.bRunInTown != 0, gbIsMultiplayer);
+#endif
 	if (pmWillBeCalled)
 		skippedFrames += 1;
 	NewPlrAnim(player, player_graphic::Walk, dir, AnimationDistributionFlags::ProcessAnimationPending, skippedFrames);
@@ -3524,6 +3529,10 @@ void PlayDungMsgs()
 	} else if (!setlevel && currlevel == 21 && !myPlayer._pLvlVisited[21] && (myPlayer.pDungMsgs & 32) == 0) {
 		myPlayer.Say(HeroSpeech::ThisIsAPlaceOfGreatPower, 30);
 		myPlayer.pDungMsgs |= 32;
+	} else if (setlevel && setlvlnum == SL_BUTCHERLAIR && !myPlayer._pSLvlVisited[setlvlnum] && Quests[Q_BUTCHER]._qactive != QUEST_DONE) {
+		myPlayer.Say(HeroSpeech::WhatWasThat, 40);
+	} else if (setlevel && setlvlnum == SL_FOREST && !myPlayer._pSLvlVisited[setlvlnum] && !IsForestQuestDone()) {
+		myPlayer.Say(HeroSpeech::IveNeverBeenHereBefore, 40);
 	} else if (setlevel && setlvlnum == SL_SKELKING && !gbIsSpawn && !myPlayer._pSLvlVisited[SL_SKELKING] && Quests[Q_SKELKING]._qactive == QUEST_ACTIVE) {
 		sfxdelay = 10;
 		sfxdnum = SfxID::LeoricGreeting;

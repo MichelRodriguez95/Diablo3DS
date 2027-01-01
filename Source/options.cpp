@@ -261,6 +261,12 @@ void LoadOptions()
 	ini->getUtf8Buf("Network", "Bind Address", "0.0.0.0", options.Network.szBindAddress, sizeof(options.Network.szBindAddress));
 	ini->getUtf8Buf("Network", "Previous Game ID", options.Network.szPreviousZTGame, sizeof(options.Network.szPreviousZTGame));
 	ini->getUtf8Buf("Network", "Previous Host", options.Network.szPreviousHost, sizeof(options.Network.szPreviousHost));
+	options.Network.onlineServers.clear();
+	for (size_t i = 1; i <= NetworkOptions::MaxOnlineServers; i++) {
+		const std::string_view address = ini->getString("Online", StrCat("Server ", i));
+		if (!address.empty())
+			options.Network.onlineServers.push_back({ std::string(address), std::string(ini->getString("Online", StrCat("Token ", i))) });
+	}
 
 	for (size_t i = 0; i < QuickMessages.size(); i++) {
 		const std::span<const Ini::Value> values = ini->get("NetMsg", QuickMessages[i].key);
@@ -293,6 +299,15 @@ void SaveOptions()
 	ini->set("Network", "Bind Address", options.Network.szBindAddress);
 	ini->set("Network", "Previous Game ID", options.Network.szPreviousZTGame);
 	ini->set("Network", "Previous Host", options.Network.szPreviousHost);
+	const std::vector<OnlineServer> &servers = options.Network.onlineServers;
+	for (size_t i = 1; i <= NetworkOptions::MaxOnlineServers; i++) {
+		const std::string key = StrCat("Server ", i);
+		const bool isUsed = i <= servers.size();
+		if (!isUsed && ini->getString("Online", key).empty())
+			continue;
+		ini->set("Online", key, isUsed ? servers[i - 1].address : std::string {});
+		ini->set("Online", StrCat("Token ", i), isUsed ? servers[i - 1].token : std::string {});
+	}
 
 	for (size_t i = 0; i < QuickMessages.size(); i++) {
 		ini->set("NetMsg", QuickMessages[i].key, options.Chat.szHotKeyMsgs[i]);
@@ -480,13 +495,13 @@ std::vector<OptionEntryBase *> GameModeOptions::GetEntries()
 
 StartUpOptions::StartUpOptions()
     : OptionCategoryBase("StartUp", N_("Start Up"), N_("Start Up Settings"))
-    , diabloIntro("Diablo Intro", OptionEntryFlags::OnlyDiablo, N_("Intro"), N_("Shown Intro cinematic."), StartUpIntro::Once,
+    , diabloIntro("Diablo Intro", OptionEntryFlags::OnlyDiablo | CtrGraphicsFlag, N_("Intro"), N_("Shown Intro cinematic."), StartUpIntro::Once,
           {
               { StartUpIntro::Off, N_("OFF") },
               // Once is missing, because we want to hide it from UI-Settings.
               { StartUpIntro::On, N_("ON") },
           })
-    , hellfireIntro("Hellfire Intro", OptionEntryFlags::OnlyHellfire, N_("Intro"), N_("Shown Intro cinematic."), StartUpIntro::Once,
+    , hellfireIntro("Hellfire Intro", OptionEntryFlags::OnlyHellfire | CtrGraphicsFlag, N_("Intro"), N_("Shown Intro cinematic."), StartUpIntro::Once,
           {
               { StartUpIntro::Off, N_("OFF") },
               // Once is missing, because we want to hide it from UI-Settings.
@@ -896,6 +911,7 @@ GameplayOptions::GameplayOptions()
           false
 #endif
       )
+    , hudMapZoom("HUD map zoom", OptionEntryFlags::Invisible, "HUD map zoom", "Zoom of the map in the lower screen.", 1, { 0, 1, 2 })
     , showHealthValues("Show health values", OptionEntryFlags::None, N_("Show health values"), N_("Displays current / max health value on health globe."), false)
     , showManaValues("Show mana values", OptionEntryFlags::None, N_("Show mana values"), N_("Displays current / max mana value on mana globe."), false)
     , showMultiplayerPartyInfo("Show Multiplayer Party Information", OptionEntryFlags::CantChangeInMultiPlayer, N_("Show Party Information"), N_("Displays the health and mana of all connected multiplayer party members."), false)
@@ -959,6 +975,7 @@ std::vector<OptionEntryBase *> GameplayOptions::GetEntries()
 		&floatingInfoBox,
 		&storeUi,
 		&showSmallMap,
+		&hudMapZoom,
 		&showHealthValues,
 		&showManaValues,
 		&showMultiplayerPartyInfo,

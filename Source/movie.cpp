@@ -29,6 +29,9 @@
 #include "storm/storm_svid.h"
 #include "utils/display.h"
 #include "utils/sdl_compat.h"
+#ifdef __3DS__
+#include "platform/ctr/touch_geometry.hpp"
+#endif
 
 namespace devilution {
 
@@ -145,6 +148,9 @@ void play_movie(const char *pszMovie, bool userCanClose)
 	MousePosition.y = static_cast<int>(y);
 #else
 	SDL_GetMouseState(&MousePosition.x, &MousePosition.y);
+#endif
+#ifdef __3DS__
+	MousePosition.x = CtrTouchToCanvasX(MousePosition.x);
 #endif
 	OutputToLogical(&MousePosition.x, &MousePosition.y);
 	InitBackbufferState();

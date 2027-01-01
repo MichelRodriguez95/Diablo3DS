@@ -1584,11 +1584,17 @@ void DrawCtrInvBelt(const Surface &out)
 
 		FillRect(*icon, 0, 0, IconSourceSize, IconSourceSize, 0);
 		const ClxSprite sprite = GetInvItemSprite(item._iCurs + CURSOR_FIRSTITEM);
-		if (pcursinvitem == slot + INVITEM_BELT_FIRST)
+		if (pcursinvitem == slot + INVITEM_BELT_FIRST || slot == CtrSelectedBeltSlot())
 			ClxDrawOutline(*icon, GetOutlineColor(item, true), { 0, IconSourceSize }, sprite);
 		DrawItem(item, *icon, { 0, IconSourceSize }, sprite);
 
 		const Rectangle target = CtrBottomBeltSlot(slot);
+		if (slot == CtrSelectedBeltSlot()) {
+			DrawHorizontalLine(out, target.position, target.size.width, PAL16_YELLOW + 2);
+			DrawHorizontalLine(out, target.position + Displacement { 0, target.size.height - 1 }, target.size.width, PAL16_YELLOW + 2);
+			DrawVerticalLine(out, target.position, target.size.height, PAL16_YELLOW + 2);
+			DrawVerticalLine(out, target.position + Displacement { target.size.width - 1, 0 }, target.size.height, PAL16_YELLOW + 2);
+		}
 		std::array<uint8_t, 32> beltSrcX {};
 		const int beltW = std::min<int>(target.size.width, beltSrcX.size());
 		for (int x = 0; x < beltW; ++x)

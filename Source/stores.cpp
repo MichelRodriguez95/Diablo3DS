@@ -23,6 +23,7 @@
 #include "engine/render/text_render.hpp"
 #include "engine/trn.hpp"
 #include "game_mode.hpp"
+#include "hellspawn_quests.hpp"
 #include "lua/lua_event.hpp"
 #include "minitext.h"
 #include "multi.h"
@@ -1357,6 +1358,8 @@ void StartTalk()
 		if (quest._qactive == QUEST_ACTIVE && GetTownerQuestDialog(TownerId, quest._qidx) != TEXT_NONE && quest._qlog)
 			sn++;
 	}
+	if (GetForestSpeech(TownerId) != TEXT_NONE)
+		sn++;
 
 	if (sn > 6) {
 		sn = 14 - (sn / 2);
@@ -1374,6 +1377,8 @@ void StartTalk()
 			sn += la;
 		}
 	}
+	if (GetForestSpeech(TownerId) != TEXT_NONE)
+		AddSText(0, sn, _("Forest Lights"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	AddSText(0, sn2, _("Gossip"), UiFlags::ColorBlue | UiFlags::AlignCenter, true);
 	AddOptionsBackButton();
 }
@@ -2118,6 +2123,8 @@ void TalkEnter()
 		if (quest._qactive == QUEST_ACTIVE && GetTownerQuestDialog(TownerId, quest._qidx) != TEXT_NONE && quest._qlog)
 			sn++;
 	}
+	if (GetForestSpeech(TownerId) != TEXT_NONE)
+		sn++;
 	int la = 2;
 	if (sn > 6) {
 		sn = 14 - (sn / 2);
@@ -2129,17 +2136,24 @@ void TalkEnter()
 	if (CurrentTextLine == sn - 2) {
 		Towner *target = GetTowner(TownerId);
 		assert(target != nullptr);
-		InitQTextMsg(target->gossip);
+		InitQTextMsg(TakeForestThanks(TownerId, target->gossip));
 		return;
 	}
 
 	for (auto &quest : Quests) {
 		if (quest._qactive == QUEST_ACTIVE && GetTownerQuestDialog(TownerId, quest._qidx) != TEXT_NONE && quest._qlog) {
 			if (sn == CurrentTextLine) {
-				InitQTextMsg(GetTownerQuestDialog(TownerId, quest._qidx));
+				const _speech_id speech = GetTownerQuestDialog(TownerId, quest._qidx);
+				InitQTextMsg(quest._qidx == Q_BUTCHER ? GetButcherSpeech(TownerId, speech) : speech);
 			}
 			sn += la;
 		}
+	}
+
+	const _speech_id forestSpeech = GetForestSpeech(TownerId);
+	if (forestSpeech != TEXT_NONE && sn == CurrentTextLine) {
+		AcceptForestQuest(TownerId);
+		InitQTextMsg(forestSpeech);
 	}
 }
 

@@ -606,6 +606,8 @@ struct GameplayOptions : OptionCategoryBase {
 	OptionEntryBoolean experienceBar;
 	/** @brief Display current/max health values on health globe. */
 	OptionEntryBoolean showSmallMap;
+	/** @brief Zoom of the map in the bottom screen window: 0 near, 1 wide, 2 whole level. */
+	OptionEntryInt<int> hudMapZoom;
 	OptionEntryBoolean showHealthValues;
 	/** @brief Display current/max mana values on mana globe. */
 	OptionEntryBoolean showManaValues;
@@ -682,7 +684,15 @@ struct ControllerOptions : OptionCategoryBase {
 #endif
 };
 
+/** A server for online games. */
+struct OnlineServer {
+	std::string address;
+	std::string token;
+};
+
 struct NetworkOptions : OptionCategoryBase {
+	static constexpr size_t MaxOnlineServers = 5;
+
 	NetworkOptions();
 	std::vector<OptionEntryBase *> GetEntries() override;
 
@@ -694,6 +704,8 @@ struct NetworkOptions : OptionCategoryBase {
 	char szPreviousHost[129];
 	/** @brief What network port to use. */
 	OptionEntryInt<uint16_t> port;
+	/** @brief Servers of the Online menu. */
+	std::vector<OnlineServer> onlineServers;
 };
 
 struct ChatOptions : OptionCategoryBase {

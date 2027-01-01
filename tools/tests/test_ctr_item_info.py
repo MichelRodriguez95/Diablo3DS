@@ -117,7 +117,7 @@ int pcursitem=-1,PauseMode=0;bool isLabelHighlighted=false,MyPlayerIsDead=false;
 Point cursPosition;
 enum class PlayerActionType {None};PlayerActionType LastPlayerAction=PlayerActionType::None;
 bool gmenu_is_active(){return false;} bool IsPlayerInStore(){return false;} bool IsMouseOverGameArea(){return true;}
-Point mouse;Point GetWorldMousePosition(){return mouse;}
+Point MousePosition;
 struct Surface {int width=640,height=240;int w() const{return width;}int h() const{return height;}
  Surface subregionY(int,int h) const{return {width,h};}
 };

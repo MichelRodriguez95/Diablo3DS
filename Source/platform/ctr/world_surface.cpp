@@ -18,9 +18,9 @@ uintptr_t UiCanvasTopEnd = 0;
 void GiveWorldToPresenter()
 {
 	if (CustomWorldPixels != nullptr)
-		CTR_SetWorldFrame({ CustomWorldPixels, CustomWorldPitch, nullptr, 0 });
+		CTR_SetWorldFrame({ CustomWorldPixels, CustomWorldPitch, true });
 	else if (WorldBuffer)
-		CTR_SetWorldFrame({ WorldBuffer->at(0, 0), WorldBuffer->pitch(), nullptr, 0 });
+		CTR_SetWorldFrame({ WorldBuffer->at(0, 0), WorldBuffer->pitch() });
 }
 } // namespace
 const Surface &CtrWorldSurface()
@@ -78,7 +78,7 @@ void CtrWorldClearFrame()
 	WorldFrameValid = false;
 	CustomWorldPixels = nullptr;
 	CustomWorldPitch = 0;
-	CTR_SetWorldFrame({ nullptr, 0, nullptr, 0 });
+	CTR_SetWorldFrame({ nullptr, 0 });
 }
 bool CtrIsUiLayer(const Surface &out)
 {

@@ -133,7 +133,7 @@ bool wifi=true, globalWorks=true, easyWorks=true, threadWorks=true;
 bool deferWorker=false, homebrewMode=false;
 bool amInitWorks=true, amStartWorks=true, amFinishWorks=true, ciaWriteWorks=true;
 bool checkTitleId=true, relaunchPrepared=false, relaunchCalled=false;
-u64 mockTitleId=0x000400000D3D5000ULL, mockFreeBytes=100ULL*1024*1024;
+u64 mockTitleId=0x000400000D3D5100ULL, mockFreeBytes=100ULL*1024*1024;
 int sslInit=0, sslExit=0, amInitCount=0, amExitCount=0, amCancelled=0, amFinished=0;
 std::string writtenCiaBytes;
 int priority=0, joins=0, frees=0, liveHandles=0, globalInit=0, globalCleanup=0, handlesCreated=0, setupFailure=-1;
@@ -156,7 +156,7 @@ Result FSFILE_Write(Handle, u32 *written, u64, const void *buf, u32 size, u32) {
     *written=size; return 0;
 }
 Result FSFILE_Close(Handle) { return 0; }
-Result APT_PrepareToDoApplicationJump(u8, u64 tid, u8) { assert(tid==0x000400000D3D5000ULL); relaunchPrepared=true; return 0; }
+Result APT_PrepareToDoApplicationJump(u8, u64 tid, u8) { assert(tid==0x000400000D3D5100ULL); relaunchPrepared=true; return 0; }
 Result APT_DoApplicationJump(const void *, size_t, const void *) { relaunchCalled=true; return 0; }
 Thread threadCreate(void (*fn)(void *),void *arg,size_t stack,int p,int core,bool detached) {
     priority=p; assert(stack==256*1024 && (core==1 || core==2 || core==-2) && !detached);
@@ -327,7 +327,7 @@ int main() {
     auto badTitle = CtrPollUpdate();
     assert(badTitle && badTitle->state==CtrUpdateState::Error);
     assert(!FileExists(std::string(CTR_UPDATE_SD_PREFIX) + "/cias/devil-3ds.cia"));
-    mockTitleId = 0x000400000D3D5000ULL;
+    mockTitleId = 0x000400000D3D5100ULL;
 
     // 3DSX mode: swaps old executable cleanly without leaving .bak or .tmp behind.
     homebrewMode = true;
@@ -346,13 +346,16 @@ int main() {
     }
     assert(!FileExists(target3dsx + ".bak") && !FileExists(target3dsx + ".tmp"));
 
-    // Resolve3dsxTargetPath prefers /3ds/devil3ds/devil-3ds.3dsx when executable path is unset.
+    // Without an executable path, the data folder wins over the older /3ds/devil3ds/.
     CtrSetExecutablePath(nullptr);
-    const std::string primary3dsx = std::string(CTR_UPDATE_SD_PREFIX) + "/3ds/devil3ds/devil-3ds.3dsx";
-    assert(Resolve3dsxTargetPath() == primary3dsx);
-    EnsureParentDirectoryExists(primary3dsx);
-    { std::ofstream f(primary3dsx); f << "PRI"; }
-    assert(Resolve3dsxTargetPath() == primary3dsx);
+    const std::string previous3dsx = std::string(CTR_UPDATE_SD_PREFIX) + "/3ds/devil3ds/devil-3ds.3dsx";
+    EnsureParentDirectoryExists(previous3dsx);
+    { std::ofstream f(previous3dsx); f << "PRE"; }
+    assert(Resolve3dsxTargetPath() == target3dsx);
+    std::remove(target3dsx.c_str());
+    assert(Resolve3dsxTargetPath() == previous3dsx);
+    std::remove(previous3dsx.c_str());
+    assert(Resolve3dsxTargetPath() == target3dsx);
 
     // Size mismatch and insufficient SD space must abort cleanly.
     responses.push_back({"SHORT"});

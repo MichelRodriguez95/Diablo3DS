@@ -16,6 +16,8 @@ enum conn_type : uint8_t {
 	SELCONN_ZT,
 	SELCONN_TCP,
 	SELCONN_LOOPBACK,
+	/** Rooms of a Hellsgate server on the internet. */
+	SELCONN_ONLINE,
 };
 
 enum event_type : uint8_t {

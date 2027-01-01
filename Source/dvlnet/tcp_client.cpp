@@ -36,14 +36,6 @@ int tcp_client::create(std::string_view addrstr)
 
 int tcp_client::join(std::string_view addrstr)
 {
-	passwordRequired = false;
-	constexpr int MsSleep = 10;
-#ifdef __3DS__
-	constexpr int NoSleep = 1500;
-#else
-	constexpr int NoSleep = 250;
-#endif
-
 	const char *defaultPort = "6112";
 	std::string_view host;
 	std::string_view port = defaultPort;
@@ -119,6 +111,20 @@ int tcp_client::join(std::string_view addrstr)
 		return -1;
 	}
 
+	return JoinConnected();
+}
+
+int tcp_client::JoinConnected()
+{
+	passwordRequired = false;
+	constexpr int MsSleep = 10;
+#ifdef __3DS__
+	constexpr int NoSleep = 1500;
+#else
+	constexpr int NoSleep = 250;
+#endif
+
+	asio::error_code errorCode;
 	const asio::ip::tcp::no_delay option(true);
 	sock.set_option(option, errorCode);
 	if (errorCode)
@@ -176,7 +182,7 @@ std::expected<void, PacketError> tcp_client::poll()
 	// handlers are queued. Restart it before driving the new handshake work.
 	ioc.restart();
 	for (unsigned budget = 0; budget < 64 && ioc.poll_one() > 0; ++budget) {
-		if (IsGameHost()) {
+		if (local_server != nullptr) {
 			std::expected<void, PacketError> serverResult = local_server->CheckIoHandlerError();
 			if (!serverResult.has_value())
 				return serverResult;

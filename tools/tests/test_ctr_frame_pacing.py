@@ -48,7 +48,8 @@ int main(){
  refreshDelay=0;LimitFrameRate();assert(sleeps.size()==count);refreshDelay=16666;
  mode=FrameRateControl::None;LimitFrameRate();assert(sleeps.size()==count);mode=FrameRateControl::CPUSleep;
  // Native presentation waits for VBlank itself, with no CPU sleep afterward.
- for(int i=0;i<5;++i)RenderPresent();assert(nativeCalls==5 && flips==0 && sleeps.size()==count);
+ for(int i=0;i<5;++i)RenderPresent();
+ assert(nativeCalls==5 && flips==0 && sleeps.size()==count);
  native=false;ticks=2000;RenderPresent();assert(flips==1 && sleeps.size()==count);
  ticks=2003;RenderPresent();assert(flips==2 && sleeps.back()==14);
  HeadlessMode=true;count=sleeps.size();RenderPresent();assert(flips==2 && sleeps.size()==count);

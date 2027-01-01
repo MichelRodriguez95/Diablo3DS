@@ -26,6 +26,8 @@ std::vector<GameInfo> Gamelist, advertised;
 std::vector<GameInfo> DvlNet_GetGamelist(){return advertised;}
 constexpr int SELCONN_ZT=1,SELCONN_TCP=2;
 int provider=SELCONN_ZT;
+constexpr bool IsLocalWireless=false;
+template<class... A>std::string StrCat(A&&...){return {};}
 bool GameIsPublic;
 std::string GamePassword;
 struct Net{int clears=0;void clear_password(){++clears;}} mockNet;

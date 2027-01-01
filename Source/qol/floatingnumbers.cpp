@@ -97,7 +97,7 @@ void DrawFloatingNumbers(const Surface &out, Point viewPosition, Displacement of
 
 		Point screenPosition { worldOffset.deltaX, worldOffset.deltaY };
 #ifdef __3DS__
-		screenPosition = CtrTopToScreen(screenPosition, GetScreenWidth());
+		screenPosition = CtrWorldToScreen(screenPosition, GetScreenWidth());
 #endif
 
 		const int lineWidth = GetLineWidth(floatingNum.text, GetGameFontSize(floatingNum.style));

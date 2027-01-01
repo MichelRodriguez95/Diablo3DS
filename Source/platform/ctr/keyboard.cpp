@@ -129,6 +129,26 @@ std::optional<int> ctr_vkbdNumberInput(std::string_view hint, int maximum)
 	return value;
 }
 
+std::optional<std::string> ctr_vkbdTextInput(std::string_view hint, std::string_view initialText, int maxLength, bool isAddress)
+{
+	SwkbdState keyboard;
+	swkbdInit(&keyboard, isAddress ? SWKBD_TYPE_NUMPAD : SWKBD_TYPE_WESTERN, 2, maxLength);
+	swkbdSetValidation(&keyboard, SWKBD_NOTEMPTY_NOTBLANK, 0, 0);
+	if (isAddress)
+		swkbdSetNumpadKeys(&keyboard, '.', ':');
+	const std::string hintText { hint };
+	swkbdSetHintText(&keyboard, hintText.c_str());
+	const std::string initial { initialText };
+	swkbdSetInitialText(&keyboard, initial.c_str());
+	std::string buffer(static_cast<size_t>(maxLength) * 3 + 1, '\0');
+	const SwkbdButton button = swkbdInputText(&keyboard, buffer.data(), buffer.size());
+	devilution::CTR_InvalidateFramePresenter();
+	devilution::Reset3DSInputAfterResume();
+	if (button != SWKBD_BUTTON_CONFIRM)
+		return std::nullopt;
+	return std::string(buffer.c_str());
+}
+
 void ctr_vkbdChat(int maxBytes, void *context,
     void (*send)(void *, std::string_view), bool (*refresh)(void *))
 {

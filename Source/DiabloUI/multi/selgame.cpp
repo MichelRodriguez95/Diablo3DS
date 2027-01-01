@@ -28,6 +28,7 @@
 #include "DiabloUI/ui_flags.hpp"
 #include "DiabloUI/ui_item.h"
 #include "config.h"
+#include "dvlnet/hellsgate_client.h"
 #include "dvlnet/packet.h"
 #ifdef __3DS__
 #include "controls/input.h"
@@ -77,6 +78,25 @@ extern int provider;
 #endif
 
 namespace {
+
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+/** SELCONN_ZT is local wireless here: nearby games are listed, and there are no game IDs. */
+constexpr bool IsLocalWireless = true;
+#else
+constexpr bool IsLocalWireless = false;
+#endif
+
+/** Games can be chosen from a list, which refreshes itself. */
+bool HasGameList()
+{
+	return provider == SELCONN_ZT || provider == SELCONN_ONLINE;
+}
+
+/** The name of an online room changes with its number of players; its ID does not. */
+const std::string &GameKey(const GameInfo &game)
+{
+	return game.id.empty() ? game.name : game.id;
+}
 
 const char *title = "";
 
@@ -130,6 +150,9 @@ bool RunNetworkOperation(const std::function<bool()> &operation)
 
 std::string GeneratePublicGameName()
 {
+	if (IsLocalWireless)
+		return StrCat("3DS-", 1000 + net::packet_out::GenerateCookie() % 9000);
+
 	int maxNum = 0;
 	auto checkName = [&](const std::string &name) {
 		constexpr std::string_view prefix = "Public_";
@@ -211,7 +234,8 @@ bool IsGameCompatible(const GameData &data)
 	return data.versionMajor == PROJECT_VERSION_MAJOR
 	    && data.versionMinor == PROJECT_VERSION_MINOR
 	    && data.versionPatch == PROJECT_VERSION_PATCH
-	    && data.isSpawn == (gbIsSpawn ? 1 : 0);
+	    && data.isSpawn == (gbIsSpawn ? 1 : 0)
+	    && (provider != SELCONN_ONLINE || data.programid == GetGameId());
 }
 
 static std::string GetErrorMessageIncompatibility(const GameData &data)
@@ -222,6 +246,9 @@ static std::string GetErrorMessageIncompatibility(const GameData &data)
 		else
 			return std::string(_("You need to full version of the game to join this game."));
 	}
+	if (provider == SELCONN_ONLINE && data.programid != GetGameId()
+	    && data.versionMajor == PROJECT_VERSION_MAJOR && data.versionMinor == PROJECT_VERSION_MINOR && data.versionPatch == PROJECT_VERSION_PATCH)
+		return std::string(_("Diablo heroes and Hellfire heroes cannot play together. Choose a hero of the other game."));
 	return FormatRuntime(_(/* TRANSLATORS: Error message when somebody tries to join a game running another version. */ "Your version {:s} does not match the host {:d}.{:d}.{:d}."), PROJECT_VERSION, data.versionMajor, data.versionMinor, data.versionPatch);
 }
 
@@ -238,6 +265,8 @@ void UiInitGameSelectionList(std::string_view search)
 
 	if (provider == SELCONN_ZT) {
 		CopyUtf8(selgame_Ip, GetOptions().Network.szPreviousZTGame, sizeof(selgame_Ip));
+	} else if (provider == SELCONN_ONLINE) {
+		CopyUtf8(selgame_Ip, net::HellsgateFilter(), sizeof(selgame_Ip));
 	} else {
 		CopyUtf8(selgame_Ip, GetOptions().Network.szPreviousHost, sizeof(selgame_Ip));
 	}
@@ -285,9 +314,15 @@ void UiInitGameSelectionList(std::string_view search)
 	vecSelGameDialog.push_back(std::make_unique<UiArtText>(_("Select Action").data(), rect4, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
 #endif
 
-	if (provider == SELCONN_ZT) {
+	if (provider == SELCONN_ZT && IsLocalWireless) {
+		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create Game"), 1, UiFlags::ColorUiGold));
+	} else if (provider == SELCONN_ZT) {
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create Public Game"), 1, UiFlags::ColorUiGold));
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create Private Game"), 0, UiFlags::ColorUiGold));
+	} else if (provider == SELCONN_ONLINE) {
+		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create room"), 1, UiFlags::ColorUiGold));
+		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create room with password"), 0, UiFlags::ColorUiGold));
+		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Search by ID or name"), 2, UiFlags::ColorUiGold));
 	} else {
 #ifdef __3DS__
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Host Game"), 1, UiFlags::ColorUiGold));
@@ -298,20 +333,29 @@ void UiInitGameSelectionList(std::string_view search)
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create Public Game"), 1, UiFlags::ColorUiGold));
 #endif
 	}
-	vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Join Game"), 2, UiFlags::ColorUiGold));
+	if (provider != SELCONN_ONLINE && (provider != SELCONN_ZT || !IsLocalWireless))
+		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Join Game"), 2, UiFlags::ColorUiGold));
 
-	if (provider == SELCONN_ZT) {
+	if (HasGameList()) {
+		static std::string listTitle;
+		listTitle = net::HellsgateFilter().empty() ? std::string(_("Open rooms")) : FormatRuntime(_("Rooms with \"{:s}\""), net::HellsgateFilter());
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(std::string_view {}, -1, UiFlags::ElementDisabled));
-		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Public Games"), -1, UiFlags::ElementDisabled | UiFlags::ColorWhitegold));
+		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(provider == SELCONN_ONLINE ? std::string_view(listTitle) : IsLocalWireless ? _("Nearby games") : _("Public Games"), -1, UiFlags::ElementDisabled | UiFlags::ColorWhitegold));
 
 		if (Gamelist.empty()) {
 			// We expect the game list to be received after 3 seconds
+			if (provider == SELCONN_ONLINE) {
+				const std::string_view status = !net::HellsgateListReceived() ? _("Loading...") : net::HellsgateListError().empty() ? _("None") : _("Unable to load the rooms.");
+				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(status, -1, UiFlags::ElementDisabled | UiFlags::ColorUiSilver));
+			} else
 #if defined(__3DS__) && !defined(DISABLE_ZERO_TIER)
 			if (!net::zerotier_network_ready())
 				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("ZeroTier disconnected. Retry Multiplayer."), -1, UiFlags::ElementDisabled | UiFlags::ColorUiSilver));
 			else
 #endif
-			if (firstPublicGameInfoRequestSend == 0 && SDL_GetTicks() - publicGameSearchStart >= PublicRequestStartupTimeout)
+			if (IsLocalWireless)
+				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Searching..."), -1, UiFlags::ElementDisabled | UiFlags::ColorUiSilver));
+			else if (firstPublicGameInfoRequestSend == 0 && SDL_GetTicks() - publicGameSearchStart >= PublicRequestStartupTimeout)
 				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Unable to request public games."), -1, UiFlags::ElementDisabled | UiFlags::ColorUiSilver));
 			else if (firstPublicGameInfoRequestSend == 0 || (SDL_GetTicks() - firstPublicGameInfoRequestSend) < PublicDiscoveryWait)
 				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Loading..."), -1, UiFlags::ElementDisabled | UiFlags::ColorUiSilver));
@@ -325,11 +369,11 @@ void UiInitGameSelectionList(std::string_view search)
 	}
 
 #ifdef __3DS__
-	const int actionHeight = provider == SELCONN_ZT ? 30 : 36;
+	const int actionHeight = HasGameList() ? 30 : 36;
 	const int actionCount = static_cast<int>(std::min<size_t>(6, vecSelGameDlgItems.size()));
 	// Reserve the heading above the six-row ZeroTier lobby; LAN actions stay centered.
-	const int actionTop = provider == SELCONN_ZT ? 280 : 240 + (240 - actionCount * actionHeight) / 2;
-	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, 6, uiPosition.x + 65, actionTop, 510, actionHeight, UiFlags::AlignCenter | UiFlags::VerticalCenter | (provider == SELCONN_ZT ? UiFlags::FontSize12 : UiFlags::FontSize24)));
+	const int actionTop = HasGameList() ? 280 : 240 + (240 - actionCount * actionHeight) / 2;
+	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, 6, uiPosition.x + 65, actionTop, 510, actionHeight, UiFlags::AlignCenter | UiFlags::VerticalCenter | (HasGameList() ? UiFlags::FontSize12 : UiFlags::FontSize24)));
 #else
 	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, 6, uiPosition.x + 305, (uiPosition.y + 255), 285, 26, UiFlags::AlignCenter | UiFlags::FontSize24));
 
@@ -352,7 +396,7 @@ void UiInitGameSelectionList(std::string_view search)
 			const int gameIndex = vecSelGameDlgItems[i]->m_value - 3;
 			if (gameIndex < 0)
 				continue;
-			if (search == Gamelist[gameIndex].name)
+			if (search == GameKey(Gamelist[gameIndex]))
 				HighlightedItem = i;
 		}
 	}
@@ -377,21 +421,29 @@ void selgame_GameSelection_Focus(size_t value)
 	const UiListItem &item = *vecSelGameDlgItems[value];
 	switch (item.m_value) {
 	case 0:
-		if (provider == SELCONN_ZT) {
+		if (provider == SELCONN_ONLINE) {
+			CopyUtf8(selgame_Description, _("Create a room that only players with its password can join."), sizeof(selgame_Description));
+		} else if (provider == SELCONN_ZT) {
 			CopyUtf8(selgame_Description, _("Create a new private game that players can join with a Game ID."), sizeof(selgame_Description));
 		} else {
 			CopyUtf8(selgame_Description, _("Create a new game with a difficulty setting of your choice."), sizeof(selgame_Description));
 		}
 		break;
 	case 1:
-		if (provider == SELCONN_ZT) {
+		if (provider == SELCONN_ONLINE) {
+			CopyUtf8(selgame_Description, _("Create a room that any player of the server can join."), sizeof(selgame_Description));
+		} else if (provider == SELCONN_ZT && IsLocalWireless) {
+			CopyUtf8(selgame_Description, _("Create a game that nearby 3DS consoles can join, without a router."), sizeof(selgame_Description));
+		} else if (provider == SELCONN_ZT) {
 			CopyUtf8(selgame_Description, _("Create a new public game that anyone can join with a difficulty setting of your choice."), sizeof(selgame_Description));
 		} else {
 			CopyUtf8(selgame_Description, _("Host a new game on your local network that other players can join."), sizeof(selgame_Description));
 		}
 		break;
 	case 2:
-		if (provider == SELCONN_ZT) {
+		if (provider == SELCONN_ONLINE) {
+			CopyUtf8(selgame_Description, _("Show only the rooms with an ID or a player's name. Leave it empty to see them all again."), sizeof(selgame_Description));
+		} else if (provider == SELCONN_ZT) {
 			CopyUtf8(selgame_Description, _("Enter Game ID to join a game already in progress."), sizeof(selgame_Description));
 		} else {
 			#ifdef __3DS__
@@ -403,7 +455,7 @@ void selgame_GameSelection_Focus(size_t value)
 		break;
 	default:
 		const GameInfo &gameInfo = Gamelist[item.m_value - 3];
-		std::string infoString = std::string(_("Join the public game already in progress."));
+		std::string infoString = std::string(gameInfo.isLocked ? _("This room has a password.") : _("Join the public game already in progress."));
 		infoString.append("\n\n");
 		if (IsGameCompatible(gameInfo.gameData)) {
 			std::string_view difficulty;
@@ -445,7 +497,9 @@ void selgame_GameSelection_Focus(size_t value)
 				infoString += ' ';
 			}
 			infoString += '\n';
-			if (gameInfo.peerIsRelayed.value_or(false))
+			if ((IsLocalWireless || provider == SELCONN_ONLINE) && !gameInfo.latency)
+				; // not reported
+			else if (gameInfo.peerIsRelayed.value_or(false))
 				infoString.append(FormatRuntime(_("Ping: {:d} ms (RELAYED)"), gameInfo.latency.value_or(0)));
 			else
 				infoString.append(FormatRuntime(_("Ping: {:d} ms"), gameInfo.latency.value_or(0)));
@@ -479,6 +533,18 @@ bool UpdateHeroLevel(_uiheroinfo *pInfo)
 	return true;
 }
 
+bool IsDifficultyAllowed(int value);
+
+void SearchRooms(size_t /*value*/)
+{
+	net::SetHellsgateFilter(selgame_Ip);
+	DvlNet_ClearGamelist();
+	Gamelist.clear();
+	lastPublicGameRequest = lastPublicGameUpdate = 0;
+	HighlightedItem = 0;
+	selgame_GameSelection_Init();
+}
+
 void selgame_GameSelection_Select(size_t value)
 {
 	selgame_enteringGame = true;
@@ -489,7 +555,24 @@ void selgame_GameSelection_Select(size_t value)
 	selgame_FreeVectors();
 
 	if (value > 2) {
-		CopyUtf8(selgame_Ip, Gamelist[value - 3].name, sizeof(selgame_Ip));
+		const GameInfo &game = Gamelist[value - 3];
+		if (provider == SELCONN_ONLINE) {
+			CopyUtf8(selgame_Ip, game.id, sizeof(selgame_Ip));
+			selgame_Password[0] = '\0';
+			if (IsGameCompatible(game.gameData)) {
+				title = _(ConnectionNames[provider]).data();
+				if (!IsDifficultyAllowed(game.gameData.nDifficulty)) {
+					selgame_GameSelection_Init();
+					return;
+				}
+				if (game.isLocked) {
+					selgame_Password_Init(value);
+					return;
+				}
+			}
+		} else {
+			CopyUtf8(selgame_Ip, game.name, sizeof(selgame_Ip));
+		}
 		selgame_Password_Select(value);
 		return;
 	}
@@ -532,6 +615,8 @@ void selgame_GameSelection_Select(size_t value)
 		const char *inputHint;
 		if (provider == SELCONN_ZT) {
 			inputHint = _("Enter Game ID").data();
+		} else if (provider == SELCONN_ONLINE) {
+			inputHint = _("Room ID or player's name").data();
 		} else {
 			inputHint = _("Enter address").data();
 		}
@@ -540,7 +625,7 @@ void selgame_GameSelection_Select(size_t value)
 		vecSelGameDialog.push_back(std::make_unique<UiArtText>(inputHint, rect4, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
 
 		const SDL_Rect rect5 = { (Sint16)(uiPosition.x + 48), 310, 544, 33 };
-		vecSelGameDialog.push_back(std::make_unique<UiEdit>(inputHint, selgame_Ip, 128, false, rect5, UiFlags::FontSize24 | UiFlags::ColorUiGold));
+		vecSelGameDialog.push_back(std::make_unique<UiEdit>(inputHint, selgame_Ip, 128, provider == SELCONN_ONLINE, rect5, UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
 		HighlightedItem = 0;
 #else
@@ -583,6 +668,8 @@ void selgame_GameSelection_Select(size_t value)
 		const char *inputHint;
 		if (provider == SELCONN_ZT) {
 			inputHint = _("Enter Game ID").data();
+		} else if (provider == SELCONN_ONLINE) {
+			inputHint = _("Room ID or player's name").data();
 		} else {
 			inputHint = _("Enter address").data();
 		}
@@ -591,7 +678,7 @@ void selgame_GameSelection_Select(size_t value)
 		vecSelGameDialog.push_back(std::make_unique<UiArtText>(inputHint, rect4, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
 
 		const SDL_Rect rect5 = { (Sint16)(uiPosition.x + 305), (Sint16)(uiPosition.y + 314), 285, 33 };
-		vecSelGameDialog.push_back(std::make_unique<UiEdit>(inputHint, selgame_Ip, 128, false, rect5, UiFlags::FontSize24 | UiFlags::ColorUiGold));
+		vecSelGameDialog.push_back(std::make_unique<UiEdit>(inputHint, selgame_Ip, 128, provider == SELCONN_ONLINE, rect5, UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
 		const SDL_Rect rect6 = { (Sint16)(uiPosition.x + 299), (Sint16)(uiPosition.y + 427), 140, 35 };
 		vecSelGameDialog.push_back(std::make_unique<UiArtTextButton>(_("OK"), &UiFocusNavigationSelect, rect6, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
@@ -602,6 +689,10 @@ void selgame_GameSelection_Select(size_t value)
 		HighlightedItem = 0;
 #endif
 
+		if (provider == SELCONN_ONLINE) {
+			UiInitList(nullptr, SearchRooms, selgame_GameSelection_Init, vecSelGameDialog);
+			break;
+		}
 #if defined(PACKET_ENCRYPTION) && !defined(__3DS__)
 		if (provider != SELCONN_ZT) {
 			UiInitList(nullptr, selgame_Password_Init, selgame_GameSelection_Init, vecSelGameDialog);
@@ -896,7 +987,7 @@ void selgame_Password_Select(size_t /*value*/)
 	char *gamePassword = nullptr;
 	if (selgame_selectedGame == 0 && provider != SELCONN_ZT)
 		gamePassword = selgame_Password;
-	if (selgame_selectedGame == 2 && strlen(selgame_Password) > 0)
+	if ((selgame_selectedGame == 2 || (selgame_selectedGame > 2 && provider == SELCONN_ONLINE)) && strlen(selgame_Password) > 0)
 		gamePassword = selgame_Password;
 
 	// If there is an error, the error message won't necessarily be set.
@@ -920,7 +1011,7 @@ void selgame_Password_Select(size_t /*value*/)
 			strcpy(GetOptions().Network.szPreviousZTGame, selgame_Ip);
 			bool isPublic = (selgame_selectedGame > 2) || (SDL_strncasecmp(selgame_Ip, "Public_", 7) == 0);
 			DvlNet_SetGamePrivacy(isPublic);
-		} else {
+		} else if (provider != SELCONN_ONLINE) {
 			strcpy(GetOptions().Network.szPreviousHost, selgame_Ip);
 		}
 #ifdef __3DS__
@@ -1003,6 +1094,8 @@ void selgame_Password_Esc()
 {
 	if (selgame_selectedGame == 2)
 		selgame_GameSelection_Select(2);
+	else if (selgame_selectedGame > 2)
+		selgame_GameSelection_Init();
 	else
 		selgame_GameSpeedSelection();
 }
@@ -1023,7 +1116,7 @@ void RefreshGameList()
 
 	if (lastPublicGameUpdate == 0 || currentTime - lastPublicGameUpdate > 5000) {
 		const int gameIndex = vecSelGameDlgItems[HighlightedItem]->m_value - 3;
-		const std::string gameSearch = gameIndex >= 0 ? Gamelist[gameIndex].name : "";
+		const std::string gameSearch = gameIndex >= 0 ? GameKey(Gamelist[gameIndex]) : std::string {};
 		std::vector<GameInfo> gamelist = DvlNet_GetGamelist();
 		Gamelist.clear();
 		for (unsigned i = 0; i < gamelist.size(); i++) {
@@ -1045,6 +1138,8 @@ bool UiSelectGame(GameData *gameData, int *playerId)
 	m_game_data = gameData;
 	selgame_Init();
 	HighlightedItem = 0;
+	Gamelist.clear();
+	net::SetHellsgateFilter({});
 	selgame_GameSelection_Init();
 
 	selgame_endMenu = false;
@@ -1055,7 +1150,9 @@ bool UiSelectGame(GameData *gameData, int *playerId)
 	while (!selgame_endMenu) {
 		UiClearScreen();
 		UiPollAndRender();
-		if (provider == SELCONN_ZT)
+		if (provider == SELCONN_ONLINE && !selgame_enteringGame)
+			DvlNet_ProcessNetworkPackets();
+		if (HasGameList())
 			RefreshGameList();
 #ifdef __3DS__
 		// Both transports share the music decoder. Yield in LAN menus too,

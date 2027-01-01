@@ -2,7 +2,9 @@
 """Check the patched production RNG batches PS IPC and handles failure safely."""
 from pathlib import Path
 import subprocess,tempfile,sys
-source=(Path(sys.argv[1])/'ext/ZeroTierOne/node/Utils.cpp').read_text()
+
+from dependency_paths import dependency
+source=(dependency('libzt')/'ext/ZeroTierOne/node/Utils.cpp').read_text()
 start=source.index('void Utils::getSecureRandom(');op=source.index('\n{',start)+1;end=op+1;depth=1
 while depth:
  depth+=(source[end]=='{')-(source[end]=='}');end+=1

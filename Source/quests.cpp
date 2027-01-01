@@ -14,6 +14,7 @@
 #include "engine/random.hpp"
 #include "engine/world_tile.hpp"
 #include "game_mode.hpp"
+#include "hellspawn_quests.hpp"
 #include "levels/dun_tile_data.hpp"
 #include "levels/gendung.h"
 #include "levels/town.h"
@@ -91,6 +92,9 @@ void InitQuests()
 	if (!UseMultiplayerQuests() && *GetOptions().Gameplay.randomizeQuests) {
 		// Quests are set from the seed used to generate level 15.
 		InitialiseQuestPools(DungeonSeeds[15], Quests);
+		// The Butcher leads to his lair, so he is always there.
+		if (!gbIsMultiplayer)
+			Quests[Q_BUTCHER]._qactive = QUEST_INIT;
 	}
 
 	if (gbIsSpawn) {
@@ -136,6 +140,7 @@ void InitialiseQuestPools(uint32_t seed, Quest quests[])
 
 void CheckQuests()
 {
+	CheckHellspawnQuests();
 	if (gbIsSpawn)
 		return;
 
@@ -297,6 +302,8 @@ int GetMapReturnLevel()
 		return Quests[Q_PWATER]._qlevel;
 	case SL_VILEBETRAYER:
 		return Quests[Q_BETRAYER]._qlevel;
+	case SL_BUTCHERLAIR:
+		return Quests[Q_BUTCHER]._qlevel;
 	default:
 		return 0;
 	}
@@ -318,6 +325,10 @@ Point GetMapReturnPosition()
 		return Quests[Q_PWATER].position + Direction::SouthWest;
 	case SL_VILEBETRAYER:
 		return Quests[Q_BETRAYER].position + Direction::South;
+	case SL_BUTCHERLAIR:
+		return GetButcherLairReturnPosition();
+	case SL_FOREST:
+		return { 12, 52 };
 	default:
 		return GetTowner(TOWN_DRUNK)->position + Direction::SouthEast;
 	}

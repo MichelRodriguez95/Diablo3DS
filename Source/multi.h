@@ -32,6 +32,9 @@ struct GameInfo {
 	std::vector<std::string> players;
 	std::optional<int> latency;
 	std::optional<bool> peerIsRelayed;
+	/** Only for rooms of an online server. */
+	std::string id = {};
+	bool isLocked = false;
 };
 
 extern bool gbSomebodyWonGameKludge;

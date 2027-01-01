@@ -22,7 +22,7 @@ constexpr int TILE_WIDTH=64,TILE_HEIGHT=32,MAXDUNX=112,MAXDUNY=112;
 bool zoom=false;
 struct Options {struct {bool *zoom;} Graphics{&zoom};} options;
 Options &GetOptions() {return options;}
-int GetViewportWidth() {return 400;} int GetViewportHeight() {return 240;}
+int GetViewportWidth() {return CtrWorldWidth();} int GetViewportHeight() {return CtrWorldHeight();}
 int GetScreenWidth() {return 640;} int GetScreenHeight() {return 480;}
 Rectangle GetMainPanel() {return {{0,240},{640,240}};}
 Size SidePanelSize{320,240};
@@ -50,13 +50,13 @@ int main() {
         const Point feet=GetScreenPosition(ViewPosition);
         // Bottom-left drawing convention: player anchor is 32px left, 15px below tile center.
         const int factor=zoom?2:1;
-        check(feet.y== (120+CtrCameraVerticalOffset)/factor + (zoom?8:0) + 15);
+        check(feet.y== (CtrWorldHeight()/2+CtrCameraVerticalOffset)/factor + (zoom?8:0) + 15);
         for(int dx=-3;dx<=3;++dx) for(int dy=-2;dy<=2;++dy) {
             Point tile=ViewPosition+Displacement{dx,dy};
             Point screen=GetScreenPosition(tile)+Displacement{32,-15};
             // Rendering doubles world coordinates in zoom mode; pointer conversion halves them.
             screen.x*=factor;screen.y*=factor;
-            if(screen.x<0 || screen.x>=400 || screen.y<0 || screen.y>=240) continue;
+            if(screen.x<0 || screen.x>=CtrWorldWidth() || screen.y<0 || screen.y>=CtrWorldHeight()) continue;
             AlterMousePositionViaZoom(screen);AlterMousePositionViaPlayer(screen,player);
             Point picked=ConvertToTileGrid(screen);bool flip=false;
             ShiftToDiamondGridAlignment(screen,picked,flip);

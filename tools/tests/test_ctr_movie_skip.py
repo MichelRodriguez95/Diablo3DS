@@ -29,6 +29,7 @@ bool SVidPlayBegin(const char*,int){return true;}
 bool SVidPlayContinue(){frame++;return frame<8;}
 void SVidPlayEnd(){ended++;}
 bool IsControllerButtonPressed(int key){return key==1&&held;}
+int CtrTouchToCanvasX(int x){return x;}
 unsigned SDL_GetMouseState(int*x,int*y){if(x)*x=0;if(y)*y=0;return 0;}
 std::vector<ControllerButtonEvent> ToControllerButtonEvents(const SDL_Event&e){if(e.type==JOYSTICK)return {{e.button,e.up}};return {};}
 bool SkipsMovie(ControllerButtonEvent e){return e.button>=1&&e.button<=4;}

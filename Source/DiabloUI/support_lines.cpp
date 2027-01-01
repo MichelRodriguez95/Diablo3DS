@@ -7,13 +7,13 @@ namespace devilution {
 
 const char *const SupportLines[] = {
 	"",
-	N_("For help, bug reports, and updates, visit the Devil-3Ds project: https://github.com/Karolynaz/devil-3ds"),
+	N_("Diablo3DS is a modified version of Devil-3Ds by Myke950911. It would not exist without Devil-3Ds by Karolynaz (https://github.com/Karolynaz/devil-3ds) and DevilutionX (https://github.com/diasurgical/devilutionX)."),
 	"",
-	N_("Devil-3Ds is maintained by Karolynaz. Include your console model, game version, and steps to reproduce when reporting a problem."),
+	N_("The Forest and Butcher quests, and other ideas, come from Hellspawn by VanarTechlab. Please do not report problems of this version to those projects."),
 	"",
 	"",
 	N_("Disclaimer:"),
-	N_("	Devil-3Ds is an independent fan project. Blizzard Entertainment and GOG.com do not support or certify it. Contact the project maintainer, not Blizzard or GOG.com, with questions about this port."),
+	N_("	Diablo3DS is an independent fan project. Blizzard Entertainment and GOG.com do not support or certify it. You need your own copy of Diablo."),
 	"",
 	"",
 	N_("	This port makes use of Charis SIL, New Athena Unicode, Unifont, and Noto which are licensed under the SIL Open Font License, as well as Twitmoji which is licensed under CC-BY 4.0. The port also makes use of SDL which is licensed under the zlib-license. See the ReadMe for further details."),

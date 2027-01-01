@@ -11,6 +11,7 @@
 #include "engine/world_tile.hpp"
 #include "levels/gendung.h"
 #include "levels/setmaps.h"
+#include "utils/is_of.hpp"
 #include "quests.h"
 
 namespace devilution {
@@ -28,6 +29,8 @@ dungeon_type GetQuestLevelType(_setlevels questLevel)
 
 dungeon_type GetSetLevelType(_setlevels setLevel)
 {
+	if (IsAnyOf(setLevel, SL_BUTCHERLAIR, SL_FOREST))
+		return DTYPE_CATHEDRAL;
 	const bool isArenaLevel = setLevel >= SL_FIRST_ARENA && setLevel <= SL_LAST;
 	return isArenaLevel ? GetArenaLevelType(setLevel) : GetQuestLevelType(setLevel);
 }

@@ -60,8 +60,7 @@ uint32_t Get3DSScalingFlag(bool fitToScreen, int width, int height)
 namespace {
 bool nativePresenterSynchronized = false;
 bool nativeDualScreenMode = false;
-bool stereo3DDisabled = false;
-bool screenFormatConfigured = false;
+bool screensConfigured = false;
 int bottomDirtyBuffers = 2;
 
 // The world and native bottom HUD for the next present (one-shot).
@@ -73,6 +72,8 @@ CtrBottomFrame bottomFrame {};
 CtrHudOverlay hudOverlay {};
 CtrHudOverlay lastPresentedHudOverlay {};
 bool lastHudHasWorld = false;
+
+void WaitTopIdle();
 } // namespace
 
 void CTR_UpdateBottomPalette(const SDL_Color *palette)
@@ -80,6 +81,8 @@ void CTR_UpdateBottomPalette(const SDL_Color *palette)
 	if (palette == nullptr)
 		return;
 
+	// The frame being converted must keep the palette it was drawn with.
+	WaitTopIdle();
 	for (int i = 0; i < 256; ++i) {
 		const SDL_Color &c = palette[i];
 		bottomPalette[i].r = c.r;
@@ -223,36 +226,241 @@ void BlitNativeBottomRgb565Tiled(uint8_t *framebuffer, const uint8_t *source, in
 	}
 }
 
-void BlitTopWithWorldRgb565Tiled(uint8_t *framebuffer, const uint8_t *source, int pitch, const uint8_t *world, int worldPitch)
+/** Averages each channel of two RGB565 pixels at once. */
+constexpr uint32_t AverageRgb565x2(uint32_t a, uint32_t b)
+{
+	return (a & b) + (((a ^ b) & 0xF7DEF7DEU) >> 1);
+}
+
+constexpr int TopWideWidth = CtrScreenWidth * 2;
+
+/**
+ * @brief Top screen without a camera view: menus, movies and opaque 400x240 panels.
+ *
+ * These are drawn for 400 columns, so each one fills two columns of the wide screen.
+ */
+void BlitTopNative(uint16_t *framebuffer, const uint8_t *ui, int uiPitch, const uint8_t *panel, int panelPitch)
 {
 	uint16_t tile[16][16];
 	auto *fb32 = reinterpret_cast<uint32_t *>(framebuffer);
 	for (int x0 = 0; x0 < CtrScreenWidth; x0 += 16) {
 		for (int y0 = 0; y0 < CtrScreenHeight; y0 += 16) {
 			for (int ty = 0; ty < 16; ++ty) {
-				const int srcY = 239 - (y0 + ty);
-				const uint8_t *uiRow = source + srcY * pitch;
-				const uint8_t *worldRow = world + srcY * worldPitch + x0;
+				const int srcY = CtrScreenHeight - 1 - (y0 + ty);
+				const uint8_t *uiRow = ui + srcY * uiPitch;
+				const uint8_t *panelRow = panel != nullptr ? panel + srcY * panelPitch + x0 : nullptr;
 				for (int tx = 0; tx < 16; ++tx) {
-					const uint8_t ui = uiRow[TopNativeCols[x0 + tx]];
-					if (ui == CtrWorldKeyIndex) {
-						tile[tx][ty] = paletteRgb565[worldRow[tx]];
-					} else if (ui == CtrWorldDimKeyIndex) {
-						tile[tx][ty] = paletteDimRgb565[worldRow[tx]];
-					} else {
-						tile[tx][ty] = paletteRgb565[ui];
-					}
+					const uint8_t index = uiRow[TopNativeCols[x0 + tx]];
+					if (panelRow != nullptr && index == CtrWorldKeyIndex)
+						tile[tx][ty] = paletteRgb565[panelRow[tx]];
+					else if (panelRow != nullptr && index == CtrWorldDimKeyIndex)
+						tile[tx][ty] = paletteDimRgb565[panelRow[tx]];
+					else
+						tile[tx][ty] = paletteRgb565[index];
 				}
 			}
 			for (int tx = 0; tx < 16; ++tx) {
-				uint32_t *dst32 = fb32 + (x0 + tx) * 120 + (y0 >> 1);
+				uint32_t *dst = fb32 + (x0 + tx) * CtrScreenHeight + (y0 >> 1);
 				const uint16_t *colTile = tile[tx];
-				for (int ty = 0; ty < 16; ty += 2) {
-					*dst32++ = static_cast<uint32_t>(colTile[ty]) | (static_cast<uint32_t>(colTile[ty + 1]) << 16);
+				for (int ty = 0; ty < 16; ty += 2, ++dst) {
+					const uint32_t pixels = static_cast<uint32_t>(colTile[ty]) | (static_cast<uint32_t>(colTile[ty + 1]) << 16);
+					dst[0] = pixels;
+					dst[CtrScreenHeight / 2] = pixels; // next column
 				}
 			}
 		}
 	}
+}
+
+/**
+ * @brief Top screen with the camera view: 534x320 world pixels on 800x240 screen pixels.
+ *
+ * 2 world columns cover 3 screen columns and 4 world rows cover 3 screen rows,
+ * so each screen pixel is the exact average of the world area below it. No
+ * world pixel is dropped or repeated, which is what makes sprites look jagged.
+ * The UI layer goes on top at its native 400 columns.
+ */
+void BlitTopCamera(uint16_t *framebuffer, const uint8_t *ui, int uiPitch, const uint8_t *world, int worldPitch)
+{
+	constexpr int TileSize = 24;     // screen columns and rows
+	constexpr int TileWorldRows = 32;
+	static_assert(CtrWorldHeight() * TileSize == CtrScreenHeight * TileWorldRows);
+	static_assert((TopWideWidth * 2 + 2) / 3 == CtrWorldWidth());
+	uint32_t pairs[TileSize]; // two neighbouring world columns, 16 bits each
+	for (int y0 = 0; y0 < CtrScreenHeight; y0 += TileSize) {
+		const uint8_t *worldBand = world + (y0 / TileSize) * TileWorldRows * worldPitch;
+		const int fbRow = CtrScreenHeight - TileSize - y0; // columns are stored bottom to top
+		for (int x0 = 0; x0 < TopWideWidth; x0 += TileSize) {
+			const int tileWidth = std::min(TileSize, TopWideWidth - x0);
+			for (int x = 0; x < tileWidth; x += 3) {
+				const uint8_t *src = worldBand + (x0 + x) / 3 * 2;
+				for (int y = 0; y < TileSize; y += 3) {
+					uint32_t rows[4];
+					for (uint32_t &row : rows) {
+						row = static_cast<uint32_t>(paletteRgb565[src[0]]) | (static_cast<uint32_t>(paletteRgb565[src[1]]) << 16);
+						src += worldPitch;
+					}
+					pairs[y] = AverageRgb565x2(rows[0], AverageRgb565x2(rows[0], rows[1]));
+					pairs[y + 1] = AverageRgb565x2(rows[1], rows[2]);
+					pairs[y + 2] = AverageRgb565x2(rows[3], AverageRgb565x2(rows[3], rows[2]));
+				}
+				uint32_t *dst = reinterpret_cast<uint32_t *>(framebuffer + (x0 + x) * CtrScreenHeight + fbRow);
+				const bool lastColumnVisible = x + 2 < tileWidth;
+				for (int y = TileSize - 1; y > 0; y -= 2, ++dst) {
+					const uint32_t left = (pairs[y] & 0xFFFF) | (pairs[y - 1] << 16);
+					const uint32_t right = (pairs[y] >> 16) | (pairs[y - 1] & 0xFFFF0000U);
+					dst[0] = left;
+					dst[CtrScreenHeight / 2] = AverageRgb565x2(left, right);
+					if (lastColumnVisible)
+						dst[CtrScreenHeight] = right;
+				}
+			}
+			for (int y = 0; y < TileSize; ++y) {
+				const uint8_t *uiRow = ui + (y0 + y) * uiPitch;
+				uint16_t *dst = framebuffer + x0 * CtrScreenHeight + (CtrScreenHeight - 1 - y0 - y);
+				for (int x = 0; x < tileWidth; x += 2, dst += 2 * CtrScreenHeight) {
+					const uint8_t index = uiRow[TopNativeCols[(x0 + x) / 2]];
+					if (index == CtrWorldKeyIndex)
+						continue;
+					if (index == CtrWorldDimKeyIndex) {
+						dst[0] = (dst[0] >> 1) & 0x7BEF;
+						dst[CtrScreenHeight] = (dst[CtrScreenHeight] >> 1) & 0x7BEF;
+					} else {
+						dst[0] = dst[CtrScreenHeight] = paletteRgb565[index];
+					}
+				}
+			}
+		}
+	}
+}
+
+/** @brief Top screen with an opaque page of 800x240 pixels. */
+void BlitTopWide(uint16_t *framebuffer, const uint8_t *page, int pitch)
+{
+	constexpr int TileSize = 16;
+	uint16_t tile[TileSize][TileSize];
+	auto *fb32 = reinterpret_cast<uint32_t *>(framebuffer);
+	for (int x0 = 0; x0 < TopWideWidth; x0 += TileSize) {
+		for (int y0 = 0; y0 < CtrScreenHeight; y0 += TileSize) {
+			for (int ty = 0; ty < TileSize; ++ty) {
+				const uint8_t *row = page + (CtrScreenHeight - 1 - (y0 + ty)) * pitch + x0;
+				for (int tx = 0; tx < TileSize; ++tx)
+					tile[tx][ty] = paletteRgb565[row[tx]];
+			}
+			for (int tx = 0; tx < TileSize; ++tx) {
+				uint32_t *dst = fb32 + (x0 + tx) * (CtrScreenHeight / 2) + (y0 >> 1);
+				for (int ty = 0; ty < TileSize; ty += 2)
+					*dst++ = static_cast<uint32_t>(tile[tx][ty]) | (static_cast<uint32_t>(tile[tx][ty + 1]) << 16);
+			}
+		}
+	}
+}
+
+/** Waits until the last swapped frame is on the screen, so its old buffer is free to draw on. */
+void WaitForFlip(gfxScreen_t screen)
+{
+	// Bounded: without GPU access (HOME Menu, sleep) no flip ever completes.
+	for (int i = 0; i < 100 && gspIsPresentPending(screen == GFX_TOP ? GSP_SCREEN_TOP : GSP_SCREEN_BOTTOM); ++i)
+		svcSleepThread(250 * 1000);
+}
+
+struct TopFrame {
+	const uint8_t *ui;
+	int uiPitch;
+	const uint8_t *world; // null for a plain UI frame
+	int worldPitch;
+	bool worldIsPanel;
+	bool worldIsWide;
+};
+
+void DrawTopFrame(const TopFrame &frame)
+{
+	WaitForFlip(GFX_TOP);
+	auto *framebuffer = reinterpret_cast<uint16_t *>(gfxGetFramebuffer(GFX_TOP, GFX_LEFT, nullptr, nullptr));
+	if (framebuffer == nullptr)
+		return;
+	if (frame.world != nullptr && frame.worldIsWide)
+		BlitTopWide(framebuffer, frame.world, frame.worldPitch);
+	else if (frame.world != nullptr && !frame.worldIsPanel)
+		BlitTopCamera(framebuffer, frame.ui, frame.uiPitch, frame.world, frame.worldPitch);
+	else
+		BlitTopNative(framebuffer, frame.ui, frame.uiPitch, frame.world, frame.worldPitch);
+	GSPGPU_FlushDataCache(framebuffer, static_cast<u32>(TopWideWidth * CtrScreenHeight * sizeof(uint16_t)));
+	gfxScreenSwapBuffers(GFX_TOP, false);
+}
+
+// New 3DS: a worker on the third core converts a copy of the frame while the
+// game draws the next one. Other models do the same work on the game thread.
+enum class TopWorkerState : uint8_t { NotStarted, Running, Unavailable };
+TopWorkerState topWorkerState = TopWorkerState::NotStarted;
+bool topBusy = false; // game thread only
+LightEvent topStart;
+LightEvent topDone;
+TopFrame topFrame;
+uint8_t topUiCopy[640 * CtrScreenHeight];
+uint8_t topWorldCopy[std::max(CtrWorldWidth() * CtrWorldHeight(), TopWideWidth * CtrScreenHeight)];
+
+void TopWorkerMain(void *)
+{
+	while (true) {
+		LightEvent_Wait(&topStart);
+		DrawTopFrame(topFrame);
+		LightEvent_Signal(&topDone);
+	}
+}
+
+void WaitTopIdle()
+{
+	if (!topBusy)
+		return;
+	LightEvent_Wait(&topDone);
+	topBusy = false;
+}
+
+bool StartTopWorker()
+{
+	if (topWorkerState == TopWorkerState::NotStarted) {
+		topWorkerState = TopWorkerState::Unavailable;
+		bool isNew3ds = false;
+		if (R_SUCCEEDED(APT_CheckNew3DS(&isNew3ds)) && isNew3ds) {
+			LightEvent_Init(&topStart, RESET_ONESHOT);
+			LightEvent_Init(&topDone, RESET_ONESHOT);
+			if (threadCreate(TopWorkerMain, nullptr, 16 * 1024, 0x18, 2, true) != nullptr)
+				topWorkerState = TopWorkerState::Running;
+		}
+	}
+	return topWorkerState == TopWorkerState::Running;
+}
+
+void CopyRows(uint8_t *dst, const uint8_t *src, int pitch, int width, int height)
+{
+	if (pitch == width) {
+		std::memcpy(dst, src, static_cast<size_t>(width) * height);
+		return;
+	}
+	for (int y = 0; y < height; ++y)
+		std::memcpy(dst + y * width, src + y * pitch, width);
+}
+
+void PresentTopFrame(const TopFrame &frame)
+{
+	WaitTopIdle();
+	if (!StartTopWorker()) {
+		DrawTopFrame(frame);
+		return;
+	}
+	CopyRows(topUiCopy, frame.ui, frame.uiPitch, 640, CtrScreenHeight);
+	topFrame = frame;
+	topFrame.ui = topUiCopy;
+	topFrame.uiPitch = 640;
+	if (frame.world != nullptr) {
+		const int width = frame.worldIsWide ? TopWideWidth : frame.worldIsPanel ? CtrScreenWidth : CtrWorldWidth();
+		CopyRows(topWorldCopy, frame.world, frame.worldPitch, width, frame.worldIsPanel || frame.worldIsWide ? CtrScreenHeight : CtrWorldHeight());
+		topFrame.world = topWorldCopy;
+		topFrame.worldPitch = width;
+	}
+	topBusy = true;
+	LightEvent_Signal(&topStart);
 }
 
 template <int Width, GSPGPU_FramebufferFormat Format>
@@ -382,43 +590,6 @@ void BlitHudOverlay(uint8_t *framebuffer, const CtrHudOverlay &overlay)
 	}
 }
 
-template <GSPGPU_FramebufferFormat Format>
-void BlitTopWithWorld(uint8_t *framebuffer, const uint8_t *source, int pitch, const uint8_t *world, int worldPitch)
-{
-	if constexpr (Format == GSP_RGB565_OES) {
-		BlitTopWithWorldRgb565Tiled(framebuffer, source, pitch, world, worldPitch);
-		return;
-	}
-	constexpr int BytesPerPixel = Format == GSP_BGR8_OES ? 3 : 4;
-	for (int x = 0; x < CtrScreenWidth; ++x) {
-		const int column = TopNativeCols[x];
-		const uint8_t *ui = source + column + (CtrScreenHeight - 1) * pitch;
-		const uint8_t *scene = world + x + (CtrScreenHeight - 1) * worldPitch;
-		uint8_t *dst = framebuffer + x * CtrScreenHeight * BytesPerPixel;
-		for (int y = 0; y < CtrScreenHeight; ++y, dst += BytesPerPixel) {
-			if (*ui == CtrWorldKeyIndex) {
-				StorePaletteColor<Format>(dst, *scene);
-			} else if (*ui == CtrWorldDimKeyIndex) {
-				const uint32_t redBlue = CtrDimRedBlue(paletteRedBlue[*scene]);
-				StoreColor<Format>(dst, redBlue & 0xFF, CtrDimChannel(paletteGreen[*scene]), redBlue >> 16);
-			} else {
-				StorePaletteColor<Format>(dst, *ui);
-			}
-			if (y != CtrScreenHeight - 1) { ui -= pitch; scene -= worldPitch; }
-		}
-	}
-}
-
-void BlitTopWithWorld(uint8_t *fb, GSPGPU_FramebufferFormat format, const uint8_t *ui, int pitch, const uint8_t *world, int worldPitch)
-{
-	switch (format) {
-	case GSP_RGB565_OES: BlitTopWithWorld<GSP_RGB565_OES>(fb, ui, pitch, world, worldPitch); break;
-	case GSP_BGR8_OES: BlitTopWithWorld<GSP_BGR8_OES>(fb, ui, pitch, world, worldPitch); break;
-	case GSP_RGBA8_OES: BlitTopWithWorld<GSP_RGBA8_OES>(fb, ui, pitch, world, worldPitch); break;
-	default: break;
-	}
-}
-
 bool HudOverlayDiffers(const CtrHudOverlay &a, const CtrHudOverlay &b)
 {
 	if (a.visible != b.visible || a.experiencePixels != b.experiencePixels || a.opacity != b.opacity)
@@ -440,7 +611,7 @@ void CTR_SetWorldFrame(const CtrWorldFrame &frame)
 		lastBottomFrameValid = false;
 		return;
 	}
-	if (frame.pitch < CtrWorldWidth())
+	if (frame.pitch < (frame.isWide ? TopWideWidth : frame.isPanel ? CtrScreenWidth : CtrWorldWidth()))
 		return;
 	worldFrame = frame;
 	worldFramePending = true;
@@ -468,15 +639,14 @@ void CTR_RepeatBottomFrame()
 
 void CTR_ConfigureFramePresenter(bool dualScreen)
 {
+	WaitTopIdle();
 	// SDL_SetVideoMode has joined the old renderer thread and deleted its
 	// targets. The new worker is idle until SDL_Flip signals it.
 	nativeDualScreenMode = dualScreen;
 	nativePresenterSynchronized = false;
-	stereo3DDisabled = false;
-	screenFormatConfigured = false;
+	screensConfigured = false;
 	bottomDirtyBuffers = 2;
 	gfxSet3D(false);
-	stereo3DDisabled = true;
 	// Synchronize on the first present when GPU access is available. A failed
 	// initial attempt must never hand the keyed UI canvas to SDL's GPU renderer.
 	worldFramePending = false;
@@ -491,11 +661,16 @@ void CTR_SetHudOverlay(const CtrHudOverlay &overlay)
 	hudOverlay = overlay;
 }
 
+void CTR_WaitFramePresenter()
+{
+	WaitTopIdle();
+}
+
 void CTR_InvalidateFramePresenter()
 {
+	WaitTopIdle();
 	nativePresenterSynchronized = false;
-	stereo3DDisabled = false;
-	screenFormatConfigured = false;
+	screensConfigured = false;
 	bottomDirtyBuffers = 2;
 	worldFramePending = false;
 	bottomFramePending = false;
@@ -522,13 +697,14 @@ bool CTR_PresentFrame(const SDL_Surface *surface)
 	    || surface->format->BitsPerPixel != 8 || surface->w != 640 || surface->h != 480
 	    || surface->pitch < surface->w || !paletteInitialized) {
 		// Citro3D's regular SDL path presents a flat frame in this case.
-		if (screenFormatConfigured) {
+		WaitTopIdle();
+		if (screensConfigured) {
 			gfxSetScreenFormat(GFX_TOP, GSP_BGR8_OES);
 			gfxSetScreenFormat(GFX_BOTTOM, GSP_BGR8_OES);
-			screenFormatConfigured = false;
+			screensConfigured = false;
 		}
+		gfxSetWide(false);
 		gfxSet3D(false);
-		stereo3DDisabled = false;
 		nativePresenterSynchronized = false;
 		return false;
 	}
@@ -538,39 +714,25 @@ bool CTR_PresentFrame(const SDL_Surface *surface)
 		C3D_FrameEnd(GX_CMDLIST_FLUSH);
 		nativePresenterSynchronized = true;
 	}
-	if (!stereo3DDisabled) {
-		gfxSet3D(false);
-		stereo3DDisabled = true;
-	}
-	if (!screenFormatConfigured) {
+	if (!screensConfigured) {
+		WaitTopIdle();
+		gfxSet3D(false); // also leaves wide mode, so it goes first
+		gfxSetWide(true);
 		if (gfxGetScreenFormat(GFX_TOP) != GSP_RGB565_OES)
 			gfxSetScreenFormat(GFX_TOP, GSP_RGB565_OES);
 		if (gfxGetScreenFormat(GFX_BOTTOM) != GSP_RGB565_OES)
 			gfxSetScreenFormat(GFX_BOTTOM, GSP_RGB565_OES);
-		screenFormatConfigured = true;
+		screensConfigured = true;
 		bottomDirtyBuffers = 2;
 	}
 
-	u16 fbW = 0, fbH = 0;
-	u8 *fbLeft = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fbW, &fbH);
-	if (fbLeft == nullptr)
-		return false;
-
-	const GSPGPU_FramebufferFormat topFormat = gfxGetScreenFormat(GFX_TOP);
 	const GSPGPU_FramebufferFormat bottomFormat = gfxGetScreenFormat(GFX_BOTTOM);
-	if ((topFormat != GSP_BGR8_OES && topFormat != GSP_RGB565_OES && topFormat != GSP_RGBA8_OES)
-	    || (bottomFormat != GSP_BGR8_OES && bottomFormat != GSP_RGB565_OES && bottomFormat != GSP_RGBA8_OES))
+	if (bottomFormat != GSP_BGR8_OES && bottomFormat != GSP_RGB565_OES && bottomFormat != GSP_RGBA8_OES)
 		return false;
 
 	const uint8_t *srcPixels = static_cast<const uint8_t *>(surface->pixels);
 	const int srcPitch = surface->pitch;
-	if (hasWorld) {
-		BlitTopWithWorld(fbLeft, topFormat, srcPixels, srcPitch, worldFrame.pixels, worldFrame.pitch);
-	} else {
-		BlitFramebuffer<400>(fbLeft, topFormat, srcPixels, srcPitch);
-	}
-	const size_t topBpp = topFormat == GSP_RGB565_OES ? 2 : (topFormat == GSP_BGR8_OES ? 3 : 4);
-	GSPGPU_FlushDataCache(fbLeft, static_cast<u32>(CtrScreenWidth * CtrScreenHeight * topBpp));
+	PresentTopFrame({ srcPixels, srcPitch, hasWorld ? worldFrame.pixels : nullptr, worldFrame.pitch, worldFrame.isPanel, worldFrame.isWide });
 
 	if (!hasBottom || bottomFrame.dirty || hasWorld != lastHudHasWorld || HudOverlayDiffers(hudOverlay, lastPresentedHudOverlay)) {
 		bottomDirtyBuffers = 2;
@@ -580,6 +742,7 @@ bool CTR_PresentFrame(const SDL_Surface *surface)
 
 	const bool updateBottom = bottomDirtyBuffers > 0;
 	if (updateBottom) {
+		WaitForFlip(GFX_BOTTOM);
 		u8 *fbBottom = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, nullptr, nullptr);
 		if (fbBottom == nullptr)
 			return false;
@@ -603,8 +766,8 @@ bool CTR_PresentFrame(const SDL_Surface *surface)
 		--bottomDirtyBuffers;
 	}
 
-	gspWaitForVBlank();
-	gfxScreenSwapBuffers(GFX_TOP, false);
+	// A swap only takes effect at the next VBlank. WaitForFlip keeps the next
+	// frame from drawing on the buffer that is still being displayed.
 	if (updateBottom)
 		gfxScreenSwapBuffers(GFX_BOTTOM, false);
 	return true;

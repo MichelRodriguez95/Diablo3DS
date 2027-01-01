@@ -650,7 +650,7 @@ void UiSettingsMenu()
 			}
 #ifdef __3DS__
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("Controls"), ControlsCategoryIndex, UiFlags::ColorUiGold));
-			vecDialogItems.push_back(std::make_unique<UiListItem>(_("Update"), UpdateCategoryIndex, UiFlags::ColorUiGold));
+			// No "Update" entry: the releases it looks for are those of Devil-3Ds and would replace this version.
 #endif
 		} break;
 #ifdef __3DS__
@@ -680,15 +680,12 @@ void UiSettingsMenu()
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(L): Cast Bound Spell / Skill"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(R): Cast Bound Spell / Skill"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(Circle Pad): Move"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
-			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(D-Pad Up): Open Inventory"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
-			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(D-Pad Down): Show Map"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
-			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(D-Pad Left): Drink Potions 1-4"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
-			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(D-Pad Right): Drink Potions 5-8"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
+			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(D-Pad Down): Use Chosen Belt Item"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(SELECT): Open Inventory"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(START): In-Game Menu"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(std::string_view {}, static_cast<int>(SpecialMenuEntry::None), UiFlags::ElementDisabled));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("Panels & Menus"), static_cast<int>(SpecialMenuEntry::None), UiFlags::ColorUiGold | UiFlags::ElementDisabled));
-			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(L) / (R): Switch panels / stack tabs"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
+			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(D-Pad Left / Right): Switch Panels"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(A): Pickup / Place"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("Hold (A): Use Item / Sell Item"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));
 			vecDialogItems.push_back(std::make_unique<UiListItem>(_("(Y): Drop Item from Inventory"), static_cast<int>(SpecialMenuEntry::None), SettingsSecondaryTextColor));

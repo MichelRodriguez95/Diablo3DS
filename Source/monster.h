@@ -513,6 +513,8 @@ void InitGolems();
 std::expected<void, std::string> InitMonsters();
 std::expected<void, std::string> SetMapMonsters(const uint16_t *dunData, Point startPosition);
 Monster *AddMonster(Point position, Direction dir, size_t typeIndex, bool inMap);
+/** @brief Spawns a unique monster while playing. Its type must be loaded in the level. Single player only. */
+bool SpawnUniqueMonster(Point position, UniqueMonsterType uniqueType);
 /**
  * @brief Spawns a new monsters (dynamically/not on level load).
  * The command is only executed for the level owner, to prevent desyncs in multiplayer.

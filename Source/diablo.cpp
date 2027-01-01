@@ -55,6 +55,7 @@
 #include "gamemenu.h"
 #include "gmenu.h"
 #include "headless_mode.hpp"
+#include "hellspawn_quests.hpp"
 #include "help.h"
 #include "hwcursor.hpp"
 #include "init.hpp"
@@ -157,7 +158,7 @@ int PauseMode;
 clicktype sgbMouseDown;
 uint16_t gnTickDelay = 50;
 #ifdef __3DS__
-char gszProductName[64] = "Devil-3Ds vUnknown";
+char gszProductName[64] = "Diablo3DS vUnknown";
 #else
 char gszProductName[64] = "DevilutionX vUnknown";
 #endif
@@ -1228,7 +1229,7 @@ extern "C" void SdlLogToFile(void *userdata, int /*category*/, SDL_LogPriority p
 #endif
 	printNewlineInConsole();
 #ifdef __3DS__
-	printInConsole(_("Report bugs at https://github.com/Karolynaz/devil-3ds/"));
+	printInConsole("Diablo3DS, based on Devil-3Ds and DevilutionX");
 #else
 	printInConsole(_("Report bugs at https://github.com/diasurgical/devilutionX/"));
 #endif
@@ -1402,7 +1403,7 @@ void DiabloInitScreen()
 void SetApplicationVersions()
 {
 #ifdef __3DS__
-	*BufCopy(gszProductName, "Devil-3Ds v", PROJECT_VERSION) = '\0';
+	*BufCopy(gszProductName, "Diablo3DS v", PROJECT_VERSION) = '\0';
 #else
 	*BufCopy(gszProductName, PROJECT_NAME, " v", PROJECT_VERSION) = '\0';
 #endif
@@ -1533,7 +1534,12 @@ void DiabloSplash()
 
 	auto &intro = gbIsHellfire ? GetOptions().StartUp.hellfireIntro : GetOptions().StartUp.diabloIntro;
 
-	if (*intro != StartUpIntro::Off) {
+#ifdef __3DS__
+	constexpr bool AlwaysPlayIntro = true; // (START) skips it
+#else
+	constexpr bool AlwaysPlayIntro = false;
+#endif
+	if (AlwaysPlayIntro || *intro != StartUpIntro::Off) {
 		if (gbIsHellfire)
 			play_movie("gendata\\Hellfire.smk", true);
 		else
@@ -1566,6 +1572,9 @@ void DiabloDeinit()
 		UiDestroy();
 	if (was_archives_init)
 		init_cleanup();
+#ifdef __3DS__
+	CTR_WaitFramePresenter();
+#endif
 	if (was_window_init)
 		dx_cleanup(); // Cleanup SDL surfaces stuff, so we have to do it before SDL_Quit().
 	UnloadFonts();
@@ -1585,7 +1594,7 @@ std::expected<void, std::string> LoadLvlGFX()
 		return {};
 	};
 
-	switch (leveltype) {
+	switch (GetTilesetType()) {
 	case DTYPE_TOWN: {
 		auto cel = LoadFileInMemWithStatus("nlevels\\towndata\\town.cel");
 		if (!cel.has_value()) {
@@ -2902,6 +2911,11 @@ void InitPadmapActions()
 
 void SetCursorPos(Point position)
 {
+#ifdef __3DS__
+	// There is no pointer to warp, and a warp event would be read as a touch.
+	MousePosition = position;
+	return;
+#endif
 	if (ControlDevice != ControlTypes::KeyboardAndMouse) {
 		MousePosition = position;
 		return;
@@ -3552,6 +3566,8 @@ std::expected<void, std::string> LoadGameLevelSetLevel(bool firstflag, lvl_entry
 
 	PlayDungMsgs();
 	InitMissiles();
+	if (setlvlnum == SL_BUTCHERLAIR)
+		AddMissile(ButcherLairPortal, ButcherLairPortal, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, myPlayer, 0, 0);
 	IncProgress();
 	return {};
 }

@@ -16,6 +16,7 @@
 #include <SDL.h>
 #endif
 
+#include "automap.h"
 #include "controls/control_mode.hpp"
 #include "controls/controller.h"
 #include "controls/controller_motion.h"
@@ -320,25 +321,6 @@ struct ButtonAHoldState {
 } ButtonAHold;
 
 
-void DrinkPotion3DS(int firstSlot, int lastSlot)
-{
-	Player &player = *MyPlayer;
-	for (int i = firstSlot; i < lastSlot; i++) {
-		const Item &item = player.SpdList[i];
-		if (item.isEmpty())
-			continue;
-
-		const bool isRejuvenation = IsAnyOf(item._iMiscId, IMISC_REJUV, IMISC_FULLREJUV) || (item._iMiscId == IMISC_ARENAPOT && player.isOnArenaLevel());
-		const bool isHealing = isRejuvenation || IsAnyOf(item._iMiscId, IMISC_HEAL, IMISC_FULLHEAL) || item.isScrollOf(SpellID::Healing);
-		const bool isMana = isRejuvenation || IsAnyOf(item._iMiscId, IMISC_MANA, IMISC_FULLMANA);
-
-		if (isHealing || isMana) {
-			UseInvItem(INVITEM_BELT_FIRST + i);
-			return;
-		}
-	}
-}
-
 void SwitchUiTab(bool forward)
 {
 	// Tab order follows the 3DS menu carousel: quests, character, inventory, spells.
@@ -549,43 +531,7 @@ void PressControllerButton(ControllerButton button)
 	if (uiOpen) {
 		switch (button) {
 		case ControllerButton_BUTTON_DPAD_UP:
-			if (!IsStashOpen && !IsPlayerInStore() && !qtextflag && !SpellSelectFlag) {
-				CloseCharPanel();
-				QuestLogIsOpen = false;
-				SpellbookFlag = false;
-				ProcessGameAction(GameAction { GameActionType_TOGGLE_INVENTORY });
-			}
-			return;
-		case ControllerButton_BUTTON_DPAD_LEFT:
-			if (!IsStashOpen && !IsPlayerInStore() && !qtextflag && !SpellSelectFlag) {
-				if (QuestLogIsOpen) {
-					QuestLogIsOpen = false;
-				} else {
-					CloseCharPanel();
-				StartQuestlog();
-				}
-			}
-			return;
-		case ControllerButton_BUTTON_DPAD_RIGHT:
-			if (!IsStashOpen && !IsPlayerInStore() && !qtextflag && !SpellSelectFlag) {
-				if (SpellbookFlag) {
-					SpellbookFlag = false;
-				} else {
-					CloseCharPanel();
-					CloseInventory();
-					QuestLogIsOpen = false;
-					SpellbookFlag = true;
-				}
-			}
-			return;
 		case ControllerButton_BUTTON_DPAD_DOWN:
-			if (!IsStashOpen && !IsPlayerInStore() && !qtextflag && !SpellSelectFlag) {
-				CloseCharPanel();
-				CloseInventory();
-				QuestLogIsOpen = false;
-				SpellbookFlag = false;
-				DoAutoMap();
-			}
 			return;
 
 		case ControllerButton_BUTTON_A:
@@ -637,24 +583,27 @@ void PressControllerButton(ControllerButton button)
 			}
 			return;
 
+		// The directional pad turns pages and panels. The shoulder buttons only turn pages.
+		case ControllerButton_BUTTON_DPAD_LEFT:
 		case ControllerButton_BUTTON_LEFTSHOULDER:
 			if (IsVisualStoreOpen) {
 				VisualStorePreviousPage();
 				RedrawEverything();
 			} else if (IsStashOpen) {
 				Stash.PreviousPage();
-			} else {
+			} else if (button == ControllerButton_BUTTON_DPAD_LEFT && !IsPlayerInStore() && !qtextflag && !SpellSelectFlag) {
 				SwitchUiTab(false);
 			}
 			return;
 
+		case ControllerButton_BUTTON_DPAD_RIGHT:
 		case ControllerButton_BUTTON_RIGHTSHOULDER:
 			if (IsVisualStoreOpen) {
 				VisualStoreNextPage();
 				RedrawEverything();
 			} else if (IsStashOpen) {
 				Stash.NextPage();
-			} else {
+			} else if (button == ControllerButton_BUTTON_DPAD_RIGHT && !IsPlayerInStore() && !qtextflag && !SpellSelectFlag) {
 				SwitchUiTab(true);
 			}
 			return;
@@ -716,20 +665,13 @@ void PressControllerButton(ControllerButton button)
 			return;
 		}
 
-		case ControllerButton_BUTTON_DPAD_UP:
-			ProcessGameAction(GameAction { GameActionType_TOGGLE_INVENTORY });
-			return;
-
-		case ControllerButton_BUTTON_DPAD_LEFT:
-			DrinkPotion3DS(0, 4);
-			return;
-
-		case ControllerButton_BUTTON_DPAD_RIGHT:
-			DrinkPotion3DS(4, MaxBeltItems);
-			return;
-
 		case ControllerButton_BUTTON_DPAD_DOWN:
-			DoAutoMap();
+			UseSelectedBeltItem();
+			return;
+
+		case ControllerButton_BUTTON_DPAD_UP:
+		case ControllerButton_BUTTON_DPAD_LEFT:
+		case ControllerButton_BUTTON_DPAD_RIGHT:
 			return;
 
 		case ControllerButton_BUTTON_BACK:
@@ -767,6 +709,7 @@ namespace {
 CtrBeltGesture HudBeltGesture;
 Item HudBeltOriginal;
 bool HudTouchDown = false;
+int SelectedBeltSlot = -1;
 
 bool CtrHudTouchAllowed()
 {
@@ -777,9 +720,7 @@ bool CtrHudTouchAllowed()
 }
 Point CtrHudTouchPoint() { return { MousePosition.x * 320 / gnScreenWidth, MousePosition.y - 240 }; }
 int CtrHudBeltHit(Point p) {
-	for (int slot = 0; slot < MaxBeltItems; ++slot)
-		if (CtrBottomBeltSlot(slot).contains(p)) return slot;
-	return -1;
+	return CtrBottomBeltTouch(p);
 }
 bool CtrHudBeltUnchanged() {
 	if (HudBeltGesture.slot < 0) return false;
@@ -793,22 +734,56 @@ bool CtrHudBeltUnchanged() {
 void Update3DSHudTouch()
 {
 	if (!HudTouchDown || HudBeltGesture.slot < 0) return;
-	if (!CtrHudTouchAllowed() || (!HudBeltGesture.used && !CtrHudBeltUnchanged())) {
+	if (!CtrHudTouchAllowed() || !CtrHudBeltUnchanged()) {
 		HudBeltGesture.Cancel();
 		return;
 	}
-	if (HudBeltGesture.Update(CtrHudTouchPoint(), SDL_GetTicks())) {
-		ControlMode = ControlTypes::Gamepad;
-		const Item &item = MyPlayer->SpdList[HudBeltGesture.slot];
-		if (item.isScroll()) UpdateSpellTarget(item._iSpell);
-		UseBeltSlot(HudBeltGesture.slot);
+	HudBeltGesture.Update(CtrHudTouchPoint());
+}
+
+int CtrSelectedBeltSlot()
+{
+	if (MyPlayer == nullptr || SelectedBeltSlot < 0 || MyPlayer->SpdList[SelectedBeltSlot].isEmpty())
+		return -1;
+	return SelectedBeltSlot;
+}
+
+void UseSelectedBeltItem()
+{
+	if (!CtrHudTouchAllowed()) return;
+	const int slot = CtrSelectedBeltSlot();
+	if (slot < 0) {
+		// Nothing chosen yet: choose the first item, so that it can be read before it is used.
+		for (int i = 0; i < MaxBeltItems; ++i) {
+			if (!MyPlayer->SpdList[i].isEmpty()) {
+				SelectedBeltSlot = i;
+				break;
+			}
+		}
 		RedrawEverything();
+		return;
 	}
+	ControlMode = ControlTypes::Gamepad;
+	const Item usedItem = MyPlayer->SpdList[slot];
+	if (usedItem.isScroll()) UpdateSpellTarget(usedItem._iSpell);
+	UseBeltSlot(slot);
+	// Keep the same kind of item at hand for the next press.
+	if (MyPlayer->SpdList[slot].isEmpty()) {
+		SelectedBeltSlot = -1;
+		for (int i = 0; i < MaxBeltItems; ++i) {
+			const Item &item = MyPlayer->SpdList[i];
+			if (!item.isEmpty() && item._iMiscId == usedItem._iMiscId && item._iSpell == usedItem._iSpell) {
+				SelectedBeltSlot = i;
+				break;
+			}
+		}
+	}
+	RedrawEverything();
 }
 
 int CtrHudDraggedBeltSlot()
 {
-	return HudTouchDown && HudBeltGesture.dragging && !HudBeltGesture.used ? HudBeltGesture.slot : -1;
+	return HudTouchDown && HudBeltGesture.dragging ? HudBeltGesture.slot : -1;
 }
 
 bool Handle3DSHudTouch(Uint32 eventType, Uint8 button)
@@ -820,8 +795,12 @@ bool Handle3DSHudTouch(Uint32 eventType, Uint8 button)
 		const Point p = CtrHudTouchPoint();
 		const int belt = CtrHudBeltHit(p);
 		if (belt >= 0 && !MyPlayer->SpdList[belt].isEmpty()) {
-			HudBeltGesture.Begin(belt, p, SDL_GetTicks());
+			// Touching only chooses the item and shows what it does. D-pad Down uses it.
+			SelectedBeltSlot = belt;
+			HudBeltGesture.Begin(belt, p);
 			HudBeltOriginal = MyPlayer->SpdList[belt];
+		} else if (CtrBottomInfoBox.contains(p)) {
+			CycleHudMapZoom();
 		} else {
 			for (int slot = 0; slot < CtrSpellShortcutCount; ++slot)
 				if (CtrHudSpellSlot(slot).contains(p)) {
@@ -839,11 +818,12 @@ bool Handle3DSHudTouch(Uint32 eventType, Uint8 button)
 	}
 	if (eventType != SDL_EVENT_MOUSE_BUTTON_UP || button != SDL_BUTTON_LEFT) return false;
 	Update3DSHudTouch();
-	if (CtrHudTouchAllowed() && CtrHudBeltUnchanged() && HudBeltGesture.dragging && !HudBeltGesture.used) {
+	if (CtrHudTouchAllowed() && CtrHudBeltUnchanged() && HudBeltGesture.dragging) {
 		const int target = CtrHudBeltHit(CtrHudTouchPoint());
 		const int source = HudBeltGesture.slot;
 		if (target >= 0 && target != source) {
 			std::swap(MyPlayer->SpdList[source], MyPlayer->SpdList[target]);
+			SelectedBeltSlot = target;
 			MyPlayer->CalcScrolls();
 			if (MyPlayer->SpdList[source].isEmpty()) NetSendCmdParam1(false, CMD_DELBELTITEMS, source);
 			else NetSendCmdChBeltItem(false, source);

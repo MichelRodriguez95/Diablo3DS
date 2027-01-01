@@ -71,6 +71,10 @@ bool HandleControllerButtonEvent(const SDL_Event &event, const ControllerButtonE
 bool Handle3DSHudTouch(Uint32 eventType, Uint8 button);
 void Update3DSHudTouch();
 int CtrHudDraggedBeltSlot();
+/** @brief Belt slot chosen on the touch screen, or -1. */
+int CtrSelectedBeltSlot();
+/** @brief Uses the chosen belt item (D-pad Down). */
+void UseSelectedBeltItem();
 void Update3DSStashItemAction();
 void Update3DSButtonAHold();
 void Cancel3DSButtonAHold();

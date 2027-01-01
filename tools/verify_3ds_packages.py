@@ -67,9 +67,9 @@ def verify_cia_identity(package, expected):
     for name, fmt, offset in fields:
         actual = struct.unpack_from(fmt, package, offset)[0]
         if actual != expected:
-            raise ValueError(f"CIA {name} ID {actual:016X} differs from Devil-3Ds {expected:016X}")
+            raise ValueError(f"CIA {name} ID {actual:016X} differs from Diablo3DS {expected:016X}")
     if expected == 0x0004000003F39500:
-        raise ValueError("Devil-3Ds must not reuse the legacy DevilutionX Title ID")
+        raise ValueError("Diablo3DS must not reuse the legacy DevilutionX Title ID")
     print(f"Independent CIA identity verified: {expected:016X}")
 
 
@@ -88,7 +88,7 @@ def main():
     assets += [root / "assets/cacert.pem", root / "assets/licenses/jsmn.txt"]
     assets += [root / "assets/data/ctr_bottom_ui.pal8"]
     assets += [root / f"assets/data/hud/button_{button}.rgba" for button in "xylr"]
-    for name in ("devil-3ds.3dsx", "devil-3ds.cia"):
+    for name in ("diablo3ds.3dsx", "diablo3ds.cia"):
         package = (build / name).read_bytes()
         if name.endswith(".3dsx") and package[:4] != b"3DSX":
             raise SystemExit(f"Invalid 3DSX header: {name}")

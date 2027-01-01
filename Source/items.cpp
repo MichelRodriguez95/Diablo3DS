@@ -408,6 +408,10 @@ int ItemsGetCurrlevel()
 			return Quests[Q_PWATER]._qlevel;
 		case SL_VILEBETRAYER:
 			return Quests[Q_BETRAYER]._qlevel;
+		case SL_BUTCHERLAIR:
+			return Quests[Q_BUTCHER]._qlevel;
+		case SL_FOREST:
+			return 5;
 		default:
 			return 1;
 		}

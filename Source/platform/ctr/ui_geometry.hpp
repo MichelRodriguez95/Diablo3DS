@@ -15,10 +15,26 @@ constexpr Rectangle CtrBottomHealthBar { { 20, 68 }, { 25, 93 } };
 constexpr Rectangle CtrBottomManaBar { { 275, 68 }, { 25, 93 } };
 constexpr Rectangle CtrBottomExperienceBar { { 57, 169 }, { 206, 2 } };
 constexpr Rectangle CtrBottomInfoBox { { 64, 51 }, { 192, 113 } };
+// The box holds the map and, below it, two lines of text that never cover it.
+constexpr Rectangle CtrBottomMapBox { { 64, 51 }, { 192, 82 } };
+constexpr Rectangle CtrBottomTextBox { { 64, 134 }, { 192, 30 } };
 
 constexpr Rectangle CtrBottomBeltSlot(int slot)
 {
 	return { { 63 + slot * 24 + (slot >= 4 ? 4 : 0), 10 }, { 22, 22 } };
+}
+/** @brief Belt slot under a touch, or -1. Includes the frame around the slots, which fingers hit easily. */
+inline int CtrBottomBeltTouch(Point p)
+{
+	if (p.y < 0 || p.y >= 42 || p.x < 57 || p.x >= 263)
+		return -1;
+	for (int slot = 0; slot < 7; ++slot) {
+		const Rectangle a = CtrBottomBeltSlot(slot);
+		const Rectangle b = CtrBottomBeltSlot(slot + 1);
+		if (p.x < (a.position.x + a.size.width + b.position.x) / 2)
+			return slot;
+	}
+	return 7;
 }
 constexpr Rectangle CtrStatButtons[4] = {
 	{ { 179, 108 }, { 22, 20 } },
@@ -88,12 +104,19 @@ static_assert(CtrPresenterSourceColumn(399, 400) < 640);
 /**
  * @brief Converts a position in the 640 wide mouse space to world pixels.
  *
- * World coordinates use the native 400x240 camera. Unlike CtrScreenToTop this does not reject
- * positions, because world hit tests run for any cursor position.
+ * Unlike CtrScreenToTop this does not reject positions, because world hit tests
+ * run for any cursor position.
  */
 constexpr Point CtrScreenToWorld(Point p, int screenWidth)
 {
-	return { CtrUiToWorldX(p.x, screenWidth), p.y };
+	// 400 screen columns show 400 * 4 / 3 world columns, like the rows.
+	return { CtrUiToTopX(p.x, screenWidth) * 4 / 3, p.y * 4 / 3 };
+}
+
+/** @brief Converts world pixels to the UI canvas, for labels drawn over the world. */
+constexpr Point CtrWorldToScreen(Point p, int screenWidth)
+{
+	return { p.x * 3 * screenWidth / (4 * CtrTopSize.width), p.y * 3 / 4 };
 }
 
 constexpr Point CtrTopToScreen(Point p, int screenWidth)
@@ -105,7 +128,7 @@ constexpr Point CtrScreenToTop(Point p, int screenWidth)
 {
 	if (p.x < 0 || p.x >= screenWidth || p.y < 0 || p.y >= CtrTopSize.height)
 		return { -1, -1 };
-	return { CtrUiToWorldX(p.x, screenWidth), p.y };
+	return { CtrUiToTopX(p.x, screenWidth), p.y };
 }
 
 constexpr Rectangle CtrInventorySlotRect(int slot, bool split)

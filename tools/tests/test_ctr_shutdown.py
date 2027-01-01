@@ -8,8 +8,10 @@ import subprocess
 import sys
 import tempfile
 
+from dependency_paths import dependency
+
 ROOT = Path(__file__).resolve().parents[2]
-DEP = Path(sys.argv[1])
+DEP = dependency('libzt')
 
 
 def function(source, signature):

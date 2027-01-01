@@ -28,7 +28,9 @@
 #include "utils/ui_fwd.h"
 #include "utils/utf8.hpp"
 #ifdef __3DS__
+#include "DiabloUI/multi/selserver.h"
 #include "platform/ctr/sockets.hpp"
+#include "platform/ctr/update.hpp"
 #ifndef DISABLE_ZERO_TIER
 #include "dvlnet/zerotier_native.h"
 #include "platform/ctr/zerotier_log.hpp"
@@ -39,13 +41,18 @@ namespace devilution {
 
 int provider;
 const char *ConnectionNames[] {
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+	N_("Nearby 3DS"),
+#else
 	"ZeroTier",
+#endif
 #ifdef __3DS__
-	"TCP/IP (LAN)",
+	N_("Client-Server (PC/3DS)"),
 #else
 	N_("Client-Server (TCP)"),
 #endif
 	N_("Offline"),
+	N_("Online"),
 };
 
 namespace {
@@ -133,16 +140,15 @@ void SelconnLoad()
 #endif
 
 #ifndef NONET
-#ifndef DISABLE_ZERO_TIER
-	vecConnItems.push_back(std::make_unique<UiListItem>(std::string_view(ConnectionNames[SELCONN_ZT]), SELCONN_ZT));
+#if !defined(DISABLE_ZERO_TIER) || defined(__3DS__)
+	vecConnItems.push_back(std::make_unique<UiListItem>(_(ConnectionNames[SELCONN_ZT]), SELCONN_ZT));
 #endif
 #ifndef DISABLE_TCP
-#ifdef __3DS__
-	vecConnItems.push_back(std::make_unique<UiListItem>(std::string_view("TCP/IP (LAN)"), SELCONN_TCP));
-#else
 	vecConnItems.push_back(std::make_unique<UiListItem>(_(ConnectionNames[SELCONN_TCP]), SELCONN_TCP));
 #endif
 #endif
+#if defined(__3DS__) && !defined(NONET) && !defined(DISABLE_TCP)
+	vecConnItems.push_back(std::make_unique<UiListItem>(_(ConnectionNames[SELCONN_ONLINE]), SELCONN_ONLINE));
 #endif
 #ifndef __3DS__
 	vecConnItems.push_back(std::make_unique<UiListItem>(_(ConnectionNames[SELCONN_LOOPBACK]), SELCONN_LOOPBACK));
@@ -210,6 +216,9 @@ void SelconnFree()
 
 void SelconnEsc()
 {
+#ifdef __3DS__
+	SNetDestroy();
+#endif
 	selconn_ReturnValue = false;
 	selconn_EndMenu = true;
 }
@@ -219,11 +228,23 @@ void SelconnFocus(size_t value)
 	int players = MAX_PLRS;
 	switch (vecConnItems[value]->m_value) {
 	case SELCONN_TCP:
+#ifdef __3DS__
+		CopyUtf8(selconn_Description, _("Play with a PC or another 3DS on the same Wi-Fi network. One creates the game and the others enter its address."), sizeof(selconn_Description));
+#else
 		CopyUtf8(selconn_Description, _("All computers must be connected to a TCP-compatible network."), sizeof(selconn_Description));
+#endif
 		players = MAX_PLRS;
 		break;
 	case SELCONN_ZT:
+#if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
+		CopyUtf8(selconn_Description, _("Play with 3DS consoles near you, without a router. One creates the game and up to three join."), sizeof(selconn_Description));
+#else
 		CopyUtf8(selconn_Description, _("All computers must be connected to the internet."), sizeof(selconn_Description));
+#endif
+		players = MAX_PLRS;
+		break;
+	case SELCONN_ONLINE:
+		CopyUtf8(selconn_Description, _("Play over the internet in the rooms of a server. You need an account on it."), sizeof(selconn_Description));
 		players = MAX_PLRS;
 		break;
 	case SELCONN_LOOPBACK:
@@ -244,8 +265,22 @@ void SelconnSelect(size_t value)
 {
 	provider = vecConnItems[value]->m_value;
 #ifdef __3DS__
-	if (provider == SELCONN_TCP && !n3ds_socInit()) {
-		UiSelOkDialog(_("Multiplayer").data(), n3ds_networkError().c_str(), false);
+	// Wi-Fi and local wireless each claim the radio for themselves: release the other one first.
+	SNetDestroy();
+#ifdef DISABLE_ZERO_TIER
+	if (provider == SELCONN_ZT) {
+		// The update check may still be using Wi-Fi.
+		CtrCancelUpdate();
+		while (CtrUpdateBusy())
+			SDL_Delay(10);
+		n3ds_socExit();
+	}
+#endif
+	if ((provider == SELCONN_TCP || provider == SELCONN_ONLINE) && !n3ds_socInit()) {
+		const std::string error = n3ds_networkError();
+		SelconnFree();
+		UiSelOkDialog(_("Multiplayer").data(), error.c_str(), false);
+		SelconnLoad();
 		return;
 	}
 #endif
@@ -253,6 +288,12 @@ void SelconnSelect(size_t value)
 	SelconnFree();
 #if defined(__3DS__) && !defined(DISABLE_ZERO_TIER)
 	if (provider == SELCONN_ZT && !WaitForZeroTierStartup()) {
+		SelconnLoad();
+		return;
+	}
+#endif
+#ifdef __3DS__
+	if (provider == SELCONN_ONLINE && !UiSelectOnlineServer()) {
 		SelconnLoad();
 		return;
 	}
@@ -266,15 +307,6 @@ void SelconnSelect(size_t value)
 
 bool UiSelectProvider(GameData *gameData)
 {
-
-#ifdef __3DS__
-	provider = SELCONN_TCP;
-	if (!n3ds_socInit()) {
-		UiSelOkDialog(_("Multiplayer").data(), n3ds_networkError().c_str(), false);
-		return false;
-	}
-	return SNetInitializeProvider(provider, gameData);
-#endif
 	selconn_GameData = gameData;
 	SelconnLoad();
 

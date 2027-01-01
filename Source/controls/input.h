@@ -12,6 +12,9 @@
 
 #include "controls/controller.h"
 #include "controls/controller_motion.h"
+#if defined(__3DS__) && defined(USE_SDL1)
+#include "platform/ctr/touch_geometry.hpp"
+#endif
 
 namespace devilution {
 
@@ -26,8 +29,13 @@ inline bool PollEvent(SDL_Event *event)
 		needPump = false;
 	}
 	const bool result = SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_ALLEVENTS) > 0;
-	if (!result)
+	if (!result) {
 		needPump = true;
+	} else if (event->type == SDL_MOUSEMOTION) {
+		event->motion.x = CtrTouchToCanvasX(event->motion.x);
+	} else if (event->type == SDL_MOUSEBUTTONDOWN || event->type == SDL_MOUSEBUTTONUP) {
+		event->button.x = CtrTouchToCanvasX(event->button.x);
+	}
 #else
 	const bool result = SDL_PollEvent(event) != 0;
 #endif

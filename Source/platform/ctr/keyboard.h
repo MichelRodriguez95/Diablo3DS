@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <string_view>
 #include <optional>
 
@@ -23,6 +24,12 @@ void ctr_vkbdFlush();
 
 /** Opens the native numeric keyboard; cancellation returns no value. */
 std::optional<int> ctr_vkbdNumberInput(std::string_view hint, int maximum);
+
+/**
+ * @brief Opens the keyboard for one line of text; cancellation returns no value.
+ * @param isAddress Shows only numbers, the dot and the colon.
+ */
+std::optional<std::string> ctr_vkbdTextInput(std::string_view hint, std::string_view initialText, int maxLength, bool isAddress);
 
 /** Repeated native Send/Cancel chat input. refresh runs with GSP restored. */
 void ctr_vkbdChat(int maxBytes, void *context,

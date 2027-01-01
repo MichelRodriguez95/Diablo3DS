@@ -148,7 +148,7 @@ void AddItemToLabelQueue(int id, Point position)
 	}
 #ifdef __3DS__
 	// Item anchors are in the native world; labels live on the UI canvas.
-	position = CtrTopToScreen(position, GetScreenWidth());
+	position = CtrWorldToScreen(position, GetScreenWidth());
 #endif
 	position.x -= nameWidth / 2;
 	position.y -= labelHeight;
@@ -169,7 +169,11 @@ bool IsMouseOverGameArea()
 
 void DrawItemNameLabels(const Surface &out)
 {
+#ifdef __3DS__
+	const Surface clippedOut = out.subregionY(0, CtrTopSize.height); // UI canvas rows, not world rows
+#else
 	const Surface clippedOut = out.subregionY(0, GetViewportHeight());
+#endif
 	isLabelHighlighted = false;
 	if (labelQueue.empty())
 		return;
@@ -244,15 +248,19 @@ void DrawItemNameLabels(const Surface &out)
 	}
 
 #endif
-	const Point worldMouse = GetWorldMousePosition();
+#ifdef __3DS__
+	const Point labelMouse = MousePosition; // labels are placed on the UI canvas
+#else
+	const Point labelMouse = GetWorldMousePosition();
+#endif
 	for (const ItemLabel &label : labelQueue) {
 		if (label.height == 0)
 			continue;
 		const int labelHeight = label.height;
 		const Item &item = Items[label.id];
 
-		if (worldMouse.x >= label.pos.x && worldMouse.x < label.pos.x + label.width
-		    && worldMouse.y >= label.pos.y && worldMouse.y < label.pos.y + labelHeight) {
+		if (labelMouse.x >= label.pos.x && labelMouse.x < label.pos.x + label.width
+		    && labelMouse.y >= label.pos.y && labelMouse.y < label.pos.y + labelHeight) {
 			if (!gmenu_is_active()
 			    && PauseMode == 0
 			    && !MyPlayerIsDead

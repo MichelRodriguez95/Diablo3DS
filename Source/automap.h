@@ -186,6 +186,22 @@ void AutomapZoomOut();
 void DrawAutomap(const Surface &out);
 
 /**
+ * @brief Draws the map in a window of the bottom screen, whether or not the overlay map is active.
+ */
+void DrawHudMap(const Surface &out, Rectangle rect);
+
+/** @brief Changes whenever the HUD map has moved and must be drawn again. */
+Displacement HudMapScroll();
+
+/** @brief Switches the bottom screen map between near, wide and whole level. */
+void CycleHudMapZoom();
+
+/**
+ * @brief Renders game info, such as the name of the current level, and in multi player the name of the game and the game password.
+ */
+void DrawAutomapText(const Surface &out);
+
+/**
  * @brief Updates automap explorer at point if value is higher than existing.
  */
 void UpdateAutomapExplorer(Point map, MapExplorationType explorer);
