@@ -31,7 +31,7 @@ jobs:
       run: cmake -S. -Bbuild
 
     - name: clang-tidy Check
-      uses: cpp-linter/cpp-linter-action@v2
+      uses: cpp-linter/cpp-linter-action@v3
       id: linter
       with:
         database: build # directory containing compile_commands.json
