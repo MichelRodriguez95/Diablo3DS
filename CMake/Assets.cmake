@@ -266,6 +266,7 @@ if(NINTENDO_3DS)
     data/ctr_experience_bar.pal8
     data/ctr_loading.pal8
     data/ctr_logo.pal8
+    data/ctr_pentagram.pal8
     data/guide.man
     data/guide_en.man)
   # Optional: without them the game builds and runs the same, only with the guide in "Manuals".

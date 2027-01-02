@@ -12944,10 +12944,6 @@ msgstr "Introduce un número del 1 al {:d}."
 msgid "Send"
 msgstr "Enviar"
 
-#: Source/platform/ctr/ui.cpp
-msgid "Not Even Death Can Save You"
-msgstr "Ni la muerte puede salvarte"
-
 #: Source/qol/stash.cpp
 msgid "Stash ({:d})"
 msgstr "Alijo ({:d})"

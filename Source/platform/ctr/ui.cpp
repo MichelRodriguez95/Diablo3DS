@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <cstring>
 #include <optional>
-#include <string>
 
 #include "engine/assets.hpp"
 #include "engine/palette.h"
@@ -15,9 +14,6 @@
 #include "platform/ctr/ui_geometry.hpp"
 #include "platform/ctr/display.hpp"
 #include "platform/ctr/world_surface.hpp"
-#include "DiabloUI/ui_flags.hpp"
-#include "engine/render/text_render.hpp"
-#include "utils/language.h"
 #include "utils/sdl_geometry.h"
 
 namespace devilution {
@@ -103,6 +99,8 @@ bool LoadingBackgroundLoadAttempted = false;
 constexpr int LogoTop = 64;
 constexpr int LogoHeight = 96;
 AssetData LogoFrames;
+/** Shown on the bottom screen, below the logo. */
+std::optional<OwnedSurface> Pentagram;
 
 void LoadLoadingBackground()
 {
@@ -119,6 +117,13 @@ void LoadLoadingBackground()
 	auto logo = LoadAsset("data\\ctr_logo.pal8");
 	if (logo && logo->size == static_cast<size_t>(BackgroundWidth) * LogoHeight * CtrLogoFrames)
 		LogoFrames = std::move(*logo);
+	auto pentagram = LoadAsset("data\\ctr_pentagram.pal8");
+	if (pentagram && pentagram->size == 320 * 240) {
+		Pentagram.emplace(320, 240);
+		const auto *pixels = reinterpret_cast<const uint8_t *>(pentagram->data.get());
+		for (int y = 0; y < 240; ++y)
+			std::memcpy(Pentagram->at(0, y), pixels + y * 320, 320);
+	}
 }
 
 } // namespace
@@ -267,19 +272,10 @@ void Draw3DSLoadingScreen(const Surface &out, int logoFrame)
 		    { 0, 0, BackgroundWidth, BackgroundHeight }, { 0, 0, out.w(), 240 });
 	}
 
-	std::string loadingText { _("Not Even Death Can Save You") };
-	if (loadingText == "Not Even Death Can Save You") {
-		loadingText = "Not Even Death\nCan Save You";
-	} else {
-		// Keep translations, splitting at a word near their midpoint.
-		const auto lineBreak = loadingText.find(' ', loadingText.size() / 2);
-		if (lineBreak != std::string::npos)
-			loadingText[lineBreak] = '\n';
+	if (Pentagram) {
+		out.ScaleBlitFromPreservingDownscale(*Pentagram,
+		    { 0, 0, 320, 240 }, { 0, 240, out.w(), 240 });
 	}
-	const Rectangle bottomTextRect { { 20, 240 }, { out.w() - 40, 240 } };
-	DrawString(out, loadingText, bottomTextRect,
-	    { .flags = UiFlags::FontSize24 | UiFlags::ColorGold | UiFlags::AlignCenter | UiFlags::VerticalCenter,
-	      .spacing = 2, .lineHeight = 30 });
 }
 
 } // namespace devilution
