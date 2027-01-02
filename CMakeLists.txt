@@ -557,7 +557,7 @@ if(NINTENDO_3DS)
   set(APP_DESCRIPTION "Diablo for Nintendo 3DS")
   set(APP_AUTHOR      "Myke950911")
   set(APP_ICON        "${PROJECT_SOURCE_DIR}/Packaging/ctr/icon.png")
-  # Animated banner if it is there; otherwise the still picture of Devil-3Ds.
+  # Animated banner if it is there; otherwise a still picture.
   set(APP_BANNER      "${PROJECT_SOURCE_DIR}/Packaging/ctr/banner.cgfx")
   if(NOT EXISTS "${APP_BANNER}")
     set(APP_BANNER    "${PROJECT_SOURCE_DIR}/Packaging/ctr/banner.png")

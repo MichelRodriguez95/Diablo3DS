@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run([os.environ.get('CXX','c++'),'-std=c++17','-Wall','-Wextra','-Werror',
                     '-fsanitize=address,undefined','-I'+str(tmp),'-I'+str(ROOT/'Source'),str(cpp),'-o',str(exe)],check=True)
     for frame in ['001','026','043']:
-        image=ROOT/'art/3ds/Art_Reference/Bottom_UI/spelicon_frames'/(frame+'.png')
+        image=ROOT/'tools/tests/data'/f'spell_{frame}.png'
         pixels=tmp/(frame+'.rgb')
         subprocess.run(['ffmpeg','-v','error','-i',str(image),'-f','rawvideo','-pix_fmt','rgb24',str(pixels)],check=True)
         subprocess.run([str(exe),str(pixels)],check=True)

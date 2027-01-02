@@ -77,6 +77,8 @@ extern int provider;
 #define DESCRIPTION_WIDTH 205
 #endif
 
+void SearchRooms(size_t value);
+
 namespace {
 
 #if defined(__3DS__) && defined(DISABLE_ZERO_TIER)
@@ -86,10 +88,15 @@ constexpr bool IsLocalWireless = true;
 constexpr bool IsLocalWireless = false;
 #endif
 
+/** The rooms of an online server have their own screen, after the menu to create or search for one. */
+bool ShowingRooms;
+constexpr int ItemSearchRooms = -2;
+constexpr int ItemLeaveRooms = -3;
+
 /** Games can be chosen from a list, which refreshes itself. */
 bool HasGameList()
 {
-	return provider == SELCONN_ZT || provider == SELCONN_ONLINE;
+	return provider == SELCONN_ZT || (provider == SELCONN_ONLINE && ShowingRooms);
 }
 
 /** The name of an online room changes with its number of players; its ID does not. */
@@ -127,9 +134,9 @@ void RenderConnectionProgress()
 	SDL_Event event;
 	while (PollEvent(&event)) { /* Do not allow a second operation mid-join. */ }
 	UiClearScreen();
-	UiRenderItems(vecSelGameDialog);
+	// Not the previous menu: it would stay on screen, with the wrong colors, while the game starts loading.
 	const std::string progress = std::string(_("Loading...")) + " " + std::to_string((now - ConnectionStarted) / 1000) + "s";
-	DrawString(Surface(DiabloUiSurface()), progress, { { 32, 446 }, { 576, 24 } },
+	DrawString(Surface(DiabloUiSurface()), progress, { { 32, 108 }, { 576, 24 } },
 	    { .flags = UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize12 | UiFlags::ColorUiSilver });
 	UiFadeIn();
 }
@@ -295,8 +302,15 @@ void UiInitGameSelectionList(std::string_view search)
 	const SDL_Rect rect3 = { (Sint16)(uiPosition.x + 50), 80, DESCRIPTION_WIDTH, 145 };
 	vecSelGameDialog.push_back(std::make_unique<UiArtText>(selgame_Description, rect3, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark, 1, 18));
 
+	static std::string listTitle;
+	if (provider != SELCONN_ONLINE || !ShowingRooms)
+		listTitle = _("Select Action");
+	else if (net::HellsgateFilter().empty())
+		listTitle = _("Open rooms");
+	else
+		listTitle = FormatRuntime(_("Rooms with \"{:s}\""), net::HellsgateFilter());
 	const SDL_Rect rect4 = { (Sint16)(uiPosition.x + 20), 248, 600, 26 };
-	vecSelGameDialog.push_back(std::make_unique<UiArtText>(_("Select Action").data(), rect4, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
+	vecSelGameDialog.push_back(std::make_unique<UiArtText>(listTitle.c_str(), rect4, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
 #else
 	const SDL_Rect rectScrollbar = { (Sint16)(uiPosition.x + 590), (Sint16)(uiPosition.y + 244), 25, 178 };
 	vecSelGameDialog.push_back(std::make_unique<UiScrollbar>((*ArtScrollBarBackground)[0], (*ArtScrollBarThumb)[0], *ArtScrollBarArrow, rectScrollbar));
@@ -320,9 +334,12 @@ void UiInitGameSelectionList(std::string_view search)
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create Public Game"), 1, UiFlags::ColorUiGold));
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create Private Game"), 0, UiFlags::ColorUiGold));
 	} else if (provider == SELCONN_ONLINE) {
-		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create room"), 1, UiFlags::ColorUiGold));
-		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create room with password"), 0, UiFlags::ColorUiGold));
-		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Search by ID or name"), 2, UiFlags::ColorUiGold));
+		if (!ShowingRooms) {
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Search for a room"), ItemSearchRooms, UiFlags::ColorUiGold));
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Join with an ID"), 2, UiFlags::ColorUiGold));
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create public room"), 1, UiFlags::ColorUiGold));
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create private room"), 0, UiFlags::ColorUiGold));
+		}
 	} else {
 #ifdef __3DS__
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Host Game"), 1, UiFlags::ColorUiGold));
@@ -337,15 +354,15 @@ void UiInitGameSelectionList(std::string_view search)
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Join Game"), 2, UiFlags::ColorUiGold));
 
 	if (HasGameList()) {
-		static std::string listTitle;
-		listTitle = net::HellsgateFilter().empty() ? std::string(_("Open rooms")) : FormatRuntime(_("Rooms with \"{:s}\""), net::HellsgateFilter());
-		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(std::string_view {}, -1, UiFlags::ElementDisabled));
-		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(provider == SELCONN_ONLINE ? std::string_view(listTitle) : IsLocalWireless ? _("Nearby games") : _("Public Games"), -1, UiFlags::ElementDisabled | UiFlags::ColorWhitegold));
+		if (provider != SELCONN_ONLINE) {
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(std::string_view {}, -1, UiFlags::ElementDisabled));
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(IsLocalWireless ? _("Nearby games") : _("Public Games"), -1, UiFlags::ElementDisabled | UiFlags::ColorWhitegold));
+		}
 
 		if (Gamelist.empty()) {
 			// We expect the game list to be received after 3 seconds
 			if (provider == SELCONN_ONLINE) {
-				const std::string_view status = !net::HellsgateListReceived() ? _("Loading...") : net::HellsgateListError().empty() ? _("None") : _("Unable to load the rooms.");
+				const std::string_view status = !net::HellsgateListReceived() ? _("Loading...") : net::HellsgateListError().empty() ? _("There are no rooms. Create one!") : _("Unable to load the rooms.");
 				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(status, -1, UiFlags::ElementDisabled | UiFlags::ColorUiSilver));
 			} else
 #if defined(__3DS__) && !defined(DISABLE_ZERO_TIER)
@@ -366,6 +383,8 @@ void UiInitGameSelectionList(std::string_view search)
 				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(std::string_view(Gamelist[i].name), i + 3, UiFlags::ColorUiGold));
 			}
 		}
+		if (provider == SELCONN_ONLINE)
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Back"), ItemLeaveRooms, UiFlags::ColorUiGold));
 	}
 
 #ifdef __3DS__
@@ -388,7 +407,14 @@ void UiInitGameSelectionList(std::string_view search)
 		// UiListItem::m_value could be different from
 		// the index if packet encryption is disabled
 		const int itemValue = vecSelGameDlgItems[index]->m_value;
-		selgame_GameSelection_Select(itemValue);
+		if (itemValue == ItemSearchRooms) {
+			selgame_Ip[0] = '\0';
+			SearchRooms(0);
+		} else if (itemValue == ItemLeaveRooms) {
+			selgame_GameSelection_Esc();
+		} else {
+			selgame_GameSelection_Select(itemValue);
+		}
 	};
 
 	if (!search.empty()) {
@@ -420,6 +446,12 @@ void selgame_GameSelection_Focus(size_t value)
 	HighlightedItem = value;
 	const UiListItem &item = *vecSelGameDlgItems[value];
 	switch (item.m_value) {
+	case ItemSearchRooms:
+		CopyUtf8(selgame_Description, _("See the public rooms with a free place and join one."), sizeof(selgame_Description));
+		break;
+	case ItemLeaveRooms:
+		CopyUtf8(selgame_Description, _("Choose a room to join. The list updates by itself."), sizeof(selgame_Description));
+		break;
 	case 0:
 		if (provider == SELCONN_ONLINE) {
 			CopyUtf8(selgame_Description, _("Create a room that only players with its password can join."), sizeof(selgame_Description));
@@ -442,7 +474,7 @@ void selgame_GameSelection_Focus(size_t value)
 		break;
 	case 2:
 		if (provider == SELCONN_ONLINE) {
-			CopyUtf8(selgame_Description, _("Show only the rooms with an ID or a player's name. Leave it empty to see them all again."), sizeof(selgame_Description));
+			CopyUtf8(selgame_Description, _("Enter the ID of a room. It is the only way to find a private room, which also asks for its password."), sizeof(selgame_Description));
 		} else if (provider == SELCONN_ZT) {
 			CopyUtf8(selgame_Description, _("Enter Game ID to join a game already in progress."), sizeof(selgame_Description));
 		} else {
@@ -537,6 +569,7 @@ bool IsDifficultyAllowed(int value);
 
 void SearchRooms(size_t /*value*/)
 {
+	ShowingRooms = true;
 	net::SetHellsgateFilter(selgame_Ip);
 	DvlNet_ClearGamelist();
 	Gamelist.clear();
@@ -710,6 +743,13 @@ void selgame_GameSelection_Select(size_t value)
 
 void selgame_GameSelection_Esc()
 {
+	if (provider == SELCONN_ONLINE && ShowingRooms) {
+		ShowingRooms = false;
+		net::SetHellsgateFilter({});
+		HighlightedItem = 0;
+		selgame_GameSelection_Init();
+		return;
+	}
 	UiInitList_clear();
 	selgame_enteringGame = false;
 	selgame_endMenu = true;
@@ -1139,6 +1179,7 @@ bool UiSelectGame(GameData *gameData, int *playerId)
 	selgame_Init();
 	HighlightedItem = 0;
 	Gamelist.clear();
+	ShowingRooms = false;
 	net::SetHellsgateFilter({});
 	selgame_GameSelection_Init();
 

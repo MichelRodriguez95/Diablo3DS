@@ -11,7 +11,6 @@
 #include <SDL.h>
 
 #include "DiabloUI/diabloui.h"
-#include "DiabloUI/selok.h"
 #include "DiabloUI/ui_flags.hpp"
 #include "DiabloUI/ui_item.h"
 #include "controls/input.h"
@@ -80,7 +79,8 @@ int ShowList(const std::string &title, std::string_view text, const std::vector<
 
 void ShowMessage(std::string_view text)
 {
-	UiSelOkDialog(_("Online").data(), std::string(text).c_str(), false);
+	// UiSelOkDialog only has room for four lines.
+	ShowList(std::string(_("Online")), text, {});
 }
 
 void AskToken(OnlineServer &server)

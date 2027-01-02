@@ -85,7 +85,6 @@ def main():
         raise SystemExit("Cannot read the declared Hellfire asset list")
     hellfire_files = match.group(1).split() + ["data/inv/objcurs2-widths.txt"]
     assets = [root / "mods/hf" / name for name in hellfire_files]
-    assets += [root / "assets/cacert.pem", root / "assets/licenses/jsmn.txt"]
     assets += [root / "assets/data/ctr_bottom_ui.pal8"]
     assets += [root / f"assets/data/hud/button_{button}.rgba" for button in "xylr"]
     for name in ("diablo3ds.3dsx", "diablo3ds.cia"):

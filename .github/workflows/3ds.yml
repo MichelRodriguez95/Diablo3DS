@@ -36,7 +36,6 @@ jobs:
         run: |
           apt-get update && apt-get install -y --no-install-recommends --no-install-suggests \
             ffmpeg gettext python3
-          dkp-pacman -S --needed --noconfirm 3ds-curl
 
       - name: Get external dependencies
         run: |

@@ -48,6 +48,7 @@
 #include "objects.h"
 #include "options.h"
 #include "platform/ctr/walk_speed.hpp"
+#include "storm/storm_net.hpp"
 #include "player.h"
 #include "qol/autopickup.h"
 #include "qol/stash.h"
@@ -148,7 +149,7 @@ void StartWalkAnimation(Player &player, Direction dir, bool pmWillBeCalled)
 	if (leveltype == DTYPE_TOWN && sgGameInitInfo.bRunInTown != 0)
 		skippedFrames = 2;
 #ifdef __3DS__
-	skippedFrames += CtrEvenWalkSkippedFrames(dir, leveltype == DTYPE_TOWN && sgGameInitInfo.bRunInTown != 0, gbIsMultiplayer);
+	skippedFrames += CtrEvenWalkSkippedFrames(dir, leveltype == DTYPE_TOWN && sgGameInitInfo.bRunInTown != 0, gbIsMultiplayer && provider == SELCONN_TCP);
 #endif
 	if (pmWillBeCalled)
 		skippedFrames += 1;

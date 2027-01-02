@@ -480,3 +480,6 @@ uwp-project/Assets/ui_art
 # Diablo and Hellfire manuals: optional, and not ours to redistribute
 /assets/data/manual_*.man
 __pycache__/
+
+# Source of the logo: 12 MB, not needed to build.
+/d3d-logo-animated.webp

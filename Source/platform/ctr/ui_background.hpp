@@ -29,6 +29,9 @@ enum class CtrBarArtwork {
 /** Draw CTR bar artwork with a fill fraction clamped to [0, 1]. */
 void DrawCtrBarArtwork(const Surface &out, CtrBarArtwork bar, Point position, float fill);
 
-void Draw3DSLoadingScreen(const Surface &out);
+/** Frames of the startup logo, and how long each one lasts. */
+constexpr int CtrLogoFrames = 12;
+constexpr unsigned CtrLogoFrameMs = 83;
+void Draw3DSLoadingScreen(const Surface &out, int logoFrame = 0);
 
 } // namespace devilution

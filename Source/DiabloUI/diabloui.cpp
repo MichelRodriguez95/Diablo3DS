@@ -76,6 +76,7 @@
 #ifdef __3DS__
 // for virtual keyboard on 3DS
 #include "platform/ctr/keyboard.h"
+#include "platform/ctr/art_scale.hpp"
 #include "platform/ctr/pixel_geometry.hpp"
 #include "platform/ctr/world_surface.hpp"
 #endif
@@ -698,6 +699,7 @@ std::unique_ptr<OwnedSurface> UiMenuSymbolSource;
 std::array<SDL_Color, 256> UiMenuSymbolSourcePalette {};
 std::array<SDL_Color, 256> UiMenuSymbolPalette {};
 bool UiMenuSymbolSpawn = false;
+
 void Draw3DSMenuSymbol(const Surface &out)
 {
 	const bool spawn = gbIsSpawn && !gbIsHellfire;
@@ -707,15 +709,14 @@ void Draw3DSMenuSymbol(const Surface &out)
 		OwnedSurface original(640, 480);
 		SDL_FillSurfaceRect(original.surface, nullptr, 0);
 		RenderClxSprite(original, (*art)[0], { 0, 0 });
-		const Size fit = CtrFitImage({640,226}, {320,240});
-		UiMenuSymbolSource = std::make_unique<OwnedSurface>(fit);
-		UiMenuSymbolSource->ScaleBlitFrom(original, MakeSdlRect(0,204,640,226), MakeSdlRect(0,0,fit.width,fit.height));
+		UiMenuSymbolSource = std::make_unique<OwnedSurface>(320, 240);
+		ScaleCtrArt(*UiMenuSymbolSource, original, MakeSdlRect(0, 0, 640, 480), UiMenuSymbolSourcePalette.data(), UiMenuSymbolSourcePalette.data());
 		UiMenuSymbolSpawn = spawn;
 		UiMenuSymbol.reset();
 	}
 	if (!UiMenuSymbol || std::memcmp(UiMenuSymbolPalette.data(), logical_palette.data(), sizeof(UiMenuSymbolPalette)) != 0) {
 		// Cache the native crop independently of the active menu palette.
-		// Menu transitions only remap 320x113 pixels; no archive reads/decoding.
+		// Menu transitions only remap 320x240 pixels; no archive reads/decoding.
 		std::array<uint8_t, 256> translation {};
 		for (size_t i = 0; i < 256; ++i) {
 			int best = 3 * 256 * 256;
@@ -754,27 +755,8 @@ void Prepare3DSMenuTitleBackground()
 	OwnedSurface original(640, 480);
 	RenderClxSprite(original, (*title)[0], { 0, 0 });
 	OwnedSurface native(400, 240);
-	native.BlitFrom(original, MakeSdlRect(120, 0, 400, 240), { 0, 0 });
-
-	// Main-menu text keeps its own palette. Translate the title background
-	// once on loading, preserving the demon's colors behind the flames.
-	std::array<uint8_t, 256> translation {};
-	for (size_t i = 0; i < translation.size(); ++i) {
-		int bestDistance = 3 * 256 * 256;
-		for (size_t j = 0; j < logical_palette.size(); ++j) {
-			const int r = static_cast<int>(titlePalette[i].r) - logical_palette[j].r;
-			const int g = static_cast<int>(titlePalette[i].g) - logical_palette[j].g;
-			const int b = static_cast<int>(titlePalette[i].b) - logical_palette[j].b;
-			const int distance = r * r + g * g + b * b;
-			if (distance < bestDistance) {
-				bestDistance = distance;
-				translation[i] = static_cast<uint8_t>(j);
-			}
-		}
-	}
-	for (int y = 0; y < native.h(); ++y)
-		for (int x = 0; x < native.w(); ++x)
-			*native.at(x, y) = translation[*native.at(x, y)];
+	// Main-menu text keeps its own palette: the demon is translated to it once, on loading.
+	ScaleCtrArt(native, original, MakeSdlRect(TitleArtX, 0, TitleArtWidth, TitleArtHeight), titlePalette.data(), logical_palette.data());
 	UiTopBackgroundBuffer = std::make_unique<OwnedSurface>(640, 240);
 	UiTopBackgroundBuffer->ScaleBlitFromPreservingDownscale(native,
 	    MakeSdlRect(0, 0, 400, 240), MakeSdlRect(0, 0, 640, 240));
@@ -806,10 +788,7 @@ void Prepare3DSBackground()
 	SDL_FillSurfaceRect(UiBottomBackgroundBuffer->surface, nullptr, 0);
 
 	static OwnedSurface native(320, 240);
-	SDL_FillSurfaceRect(native.surface, nullptr, 0);
-	const Size fit = CtrFitImage({ 640, 226 }, { 320, 240 });
-	native.ScaleBlitFrom(tempSurface, MakeSdlRect(0, 204, 640, 226),
-		MakeSdlRect((320 - fit.width) / 2, (240 - fit.height) / 2, fit.width, fit.height));
+	ScaleCtrArt(native, tempSurface, MakeSdlRect(0, 0, 640, 480), logical_palette.data(), logical_palette.data());
 	UiBottomBackgroundBuffer->ScaleBlitFromPreservingDownscale(native,
 		MakeSdlRect(0, 0, 320, 240), MakeSdlRect(0, 0, 640, 240));
 }
@@ -1193,7 +1172,7 @@ void Render(const UiImageClx &uiImage)
 				SDL_FillSurfaceRect(titleScratch.surface, nullptr, 0);
 				RenderClxSprite(titleScratch, sprite, { 0, 0 });
 				OwnedSurface titleTop(400, 240);
-				titleTop.BlitFrom(titleScratch, MakeSdlRect(120, 0, 400, 240), { 0, 0 });
+				ScaleCtrArt(titleTop, titleScratch, MakeSdlRect(TitleArtX, 0, TitleArtWidth, TitleArtHeight), logical_palette.data(), logical_palette.data());
 				cachedTitleTop = std::make_unique<OwnedSurface>(640, 240);
 				cachedTitleTop->ScaleBlitFromPreservingDownscale(titleTop, MakeSdlRect(0, 0, 400, 240), MakeSdlRect(0, 0, 640, 240));
 				cachedTitleSpriteData = sprite.pixelData();

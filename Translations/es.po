@@ -12261,10 +12261,6 @@ msgid "Joining game..."
 msgstr "Entrando en la partida..."
 
 #: Source/DiabloUI/settingsmenu.cpp
-msgid "Check GitHub for a newer Devil-3Ds release."
-msgstr "Busca en GitHub una versión más reciente de Devil-3Ds."
-
-#: Source/DiabloUI/settingsmenu.cpp
 msgid "3DS button layout and in-game controls."
 msgstr "Distribución de botones de la 3DS y controles del juego."
 
@@ -12417,10 +12413,6 @@ msgid "Update cancelled."
 msgstr "Actualización cancelada."
 
 #: Source/DiabloUI/settingsmenu.cpp
-msgid "CIA saved to sdmc:/cias/devil-3ds.cia\nInstall it using FBI."
-msgstr "CIA guardado en sdmc:/cias/devil-3ds.cia\nInstálalo con FBI."
-
-#: Source/DiabloUI/settingsmenu.cpp
 msgid "Update installed! Restarting..."
 msgstr "¡Actualización instalada! Reiniciando..."
 
@@ -12451,18 +12443,6 @@ msgstr "Instalando actualización..."
 #: Source/DiabloUI/settingsmenu.cpp
 msgid "Do not power off."
 msgstr "No apagues la consola."
-
-#: Source/DiabloUI/support_lines.cpp
-msgid "For help, bug reports, and updates, visit the Devil-3Ds project: https://github.com/Karolynaz/devil-3ds"
-msgstr "Para obtener ayuda, informar de errores o buscar actualizaciones, visita el proyecto Devil-3Ds: https://github.com/Karolynaz/devil-3ds"
-
-#: Source/DiabloUI/support_lines.cpp
-msgid "Devil-3Ds is maintained by Karolynaz. Include your console model, game version, and steps to reproduce when reporting a problem."
-msgstr "Devil-3Ds lo mantiene Karolynaz. Al informar de un problema, incluye el modelo de consola, la versión del juego y los pasos para reproducirlo."
-
-#: Source/DiabloUI/support_lines.cpp
-msgid "\tDevil-3Ds is an independent fan project. Blizzard Entertainment and GOG.com do not support or certify it. Contact the project maintainer, not Blizzard or GOG.com, with questions about this port."
-msgstr "\tDevil-3Ds es un proyecto independiente hecho por aficionados. Blizzard Entertainment y GOG.com no le dan soporte ni lo certifican. Si tienes preguntas sobre esta versión, contacta con quien mantiene el proyecto, no con Blizzard ni GOG.com."
 
 #: Source/appfat.cpp
 msgid "Copy to this SD card folder:\n{:s}\n\nRequired files:\n{:s}"
@@ -12531,10 +12511,6 @@ msgstr "No hay memoria suficiente para abrir el chat."
 #: Source/diablo.cpp
 msgid "Cannot play Multiplayer with overridden *.lua, *.tsv, or *.sol assets."
 msgstr "No se puede jugar en multijugador con archivos *.lua, *.tsv o *.sol modificados."
-
-#: Source/diablo.cpp
-msgid "Report bugs at https://github.com/Karolynaz/devil-3ds/"
-msgstr "Informa de los errores en https://github.com/Karolynaz/devil-3ds/"
 
 #: Source/diablo.cpp
 msgid "Player {:s} is timing out!"
@@ -13458,8 +13434,8 @@ msgid "The server does not respond."
 msgstr "El servidor no responde."
 
 #: Diablo3DS
-msgid "Unable to connect to the server. Check its address and your internet connection."
-msgstr "No se puede conectar con el servidor. Comprueba su dirección y tu conexión a internet."
+msgid "Unable to connect to the server."
+msgstr "No se puede conectar con el servidor."
 
 #: Diablo3DS
 msgid "This is not a Hellsgate server."
@@ -13538,16 +13514,16 @@ msgid "Diablo heroes and Hellfire heroes cannot play together. Choose a hero of 
 msgstr "Los héroes de Diablo y los de Hellfire no pueden jugar juntos. Elige un héroe del otro juego."
 
 #: Diablo3DS
-msgid "Create room"
-msgstr "Crear sala"
+msgid "Create public room"
+msgstr "Crear sala pública"
 
 #: Diablo3DS
-msgid "Create room with password"
-msgstr "Crear sala con clave"
+msgid "Create private room"
+msgstr "Crear sala privada"
 
 #: Diablo3DS
-msgid "Search by ID or name"
-msgstr "Buscar por ID o nombre"
+msgid "Join with an ID"
+msgstr "Entrar con un ID"
 
 #: Diablo3DS
 msgid "Open rooms"
@@ -13570,8 +13546,8 @@ msgid "Create a room that any player of the server can join."
 msgstr "Crea una sala en la que puede entrar cualquier jugador del servidor."
 
 #: Diablo3DS
-msgid "Show only the rooms with an ID or a player's name. Leave it empty to see them all again."
-msgstr "Muestra solo las salas con un ID o el nombre de un jugador. Déjalo vacío para verlas todas otra vez."
+msgid "Enter the ID of a room. It is the only way to find a private room, which also asks for its password."
+msgstr "Escribe el ID de una sala. Es la única forma de encontrar una sala privada, que además pide su clave."
 
 #: Diablo3DS
 msgid "This room has a password."
@@ -13584,3 +13560,43 @@ msgstr "ID de la sala o nombre"
 #: Diablo3DS
 msgid "password"
 msgstr "clave"
+
+#: Diablo3DS
+msgid "Search for a room"
+msgstr "Buscar sala"
+
+#: Diablo3DS
+msgid "There are no rooms. Create one!"
+msgstr "No hay salas abiertas. ¡Crea una!"
+
+#: Diablo3DS
+msgid "See the public rooms with a free place and join one."
+msgstr "Mira las salas públicas con sitio libre y entra en una."
+
+#: Diablo3DS
+msgid "Choose a room to join. The list updates by itself."
+msgstr "Elige una sala para entrar. La lista se actualiza sola."
+
+#: Diablo3DS
+msgid "Copy a single player hero"
+msgstr "Copiar héroe de un jugador"
+
+#: Diablo3DS
+msgid "Unable to copy the hero. There may be no free places left."
+msgstr "No se pudo copiar el héroe. Puede que no queden huecos libres."
+
+#: Diablo3DS
+msgid "{:s} is ready for multiplayer. Your single player hero stays as it was."
+msgstr "{:s} ya está listo para multijugador. Tu héroe de un jugador sigue igual."
+
+#: Diablo3DS
+msgid "Items that cannot be used in multiplayer: {:d}"
+msgstr "Objetos que no se pueden usar en multijugador: {:d}"
+
+#: Diablo3DS
+msgid "There are no single player heroes to copy."
+msgstr "No hay héroes de un jugador para copiar."
+
+#: Diablo3DS
+msgid "The copy keeps its level, items and spells. From then on, each hero goes its own way."
+msgstr "La copia conserva nivel, objetos y hechizos. Desde ahí, cada héroe avanza por su lado."

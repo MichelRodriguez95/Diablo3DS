@@ -478,6 +478,14 @@ void UpdateHeroListPresentation()
 void SelheroListFocus(size_t value);
 void SelheroListSelect(size_t value);
 void SelheroListEsc();
+#ifdef __3DS__
+void SelheroCopyInit();
+
+/** Single player heroes that can be copied to multiplayer. */
+std::vector<_uiheroinfo> CopyCandidates;
+/** Shown when the hero menu closes; the menu then opens again. */
+std::string HeroCopyMessage;
+#endif
 void SelheroLoadFocus(size_t value);
 void SelheroLoadSelect(size_t value);
 void SelheroNameSelect(size_t value);
@@ -625,6 +633,10 @@ void SelheroListSelect(size_t value)
 #ifdef __3DS__
 	const bool fromHeroList = HeroListActive;
 	HeroListActive = false;
+	if (fromHeroList && selhero_isMultiPlayer && value == selhero_SaveCount + 1) {
+		SelheroCopyInit();
+		return;
+	}
 	if (value == selhero_SaveCount && fromHeroList) {
 		SetHeroMenuMode(HaveHellfire() && !CreateOriginalHeroRequested);
 		CreateOriginalHeroRequested = false;
@@ -1149,6 +1161,8 @@ void selhero_List_Init()
 			selectedItem = i;
 	}
 	vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("New Hero"), static_cast<int>(selhero_SaveCount)));
+	if (selhero_isMultiPlayer)
+		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("Copy a single player hero"), static_cast<int>(selhero_SaveCount + 1)));
 
 	vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, 6, uiPosition.x + 70, 280, 500, 24, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
@@ -1198,6 +1212,90 @@ void selhero_List_Init()
 	}
 }
 
+#ifdef __3DS__
+namespace {
+
+void CloseMenuWithMessage(std::string message)
+{
+	HeroCopyMessage = std::move(message);
+	UiInitList_clear();
+	selhero_endMenu = true;
+}
+
+void SelheroCopyFocus(size_t value)
+{
+	selhero_heroInfo = CopyCandidates[value];
+	SelheroSetStats();
+}
+
+void SelheroCopySelect(size_t value)
+{
+	_uiheroinfo hero = CopyCandidates[value];
+	// Multiplayer names are stricter than single player ones.
+	if (!UiValidPlayerName(hero.name)) {
+		std::string name;
+		for (const char *c = hero.name; *c != '\0'; ++c) {
+			if (IsBasicLatin(std::string_view(c, 1)[0]) && std::string_view(",<>%&\\\"?*#/: ").find(*c) == std::string_view::npos)
+				name += *c;
+		}
+		CopyUtf8(hero.name, name, sizeof(hero.name));
+		if (!UiValidPlayerName(hero.name))
+			CopyUtf8(hero.name, SelheroGenerateName(hero.heroclass), sizeof(hero.name));
+	}
+	SetHeroMenuMode(hero.hellfire);
+	// Find out which multiplayer slots this game mode uses.
+	gfnHeroInfo([](_uiheroinfo *) { return true; });
+	int removedItems = 0;
+	if (!pfile_ui_copy_hero_to_multiplayer(hero, removedItems)) {
+		CloseMenuWithMessage(std::string(_("Unable to copy the hero. There may be no free places left.")));
+		return;
+	}
+	std::string message = FormatRuntime(_("{:s} is ready for multiplayer. Your single player hero stays as it was."), hero.name);
+	if (removedItems > 0)
+		message += "\n" + FormatRuntime(_("Items that cannot be used in multiplayer: {:d}"), removedItems);
+	selhero_heroInfo = hero;
+	CloseMenuWithMessage(std::move(message));
+}
+
+void SelheroCopyInit()
+{
+	CopyCandidates.clear();
+	const auto addCandidate = [](_uiheroinfo *info) {
+		CopyCandidates.push_back(*info);
+		return true;
+	};
+	const bool wasMultiplayer = gbIsMultiplayer;
+	gbIsMultiplayer = false;
+	SetHeroMenuMode(false);
+	gfnHeroInfo(addCandidate);
+	if (HaveHellfire()) {
+		SetHeroMenuMode(true);
+		gfnHeroInfo(addCandidate);
+	}
+	gbIsMultiplayer = wasMultiplayer;
+	if (CopyCandidates.empty()) {
+		CloseMenuWithMessage(std::string(_("There are no single player heroes to copy.")));
+		return;
+	}
+	std::reverse(CopyCandidates.begin(), CopyCandidates.end());
+
+	const Point uiPosition = GetUIRectangle().position;
+	vecSelDlgItems.clear();
+	vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Copy a single player hero").data(), MakeSdlRect(uiPosition.x + 20, 248, 600, 26), UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
+	vecSelHeroDlgItems.clear();
+	for (size_t i = 0; i < CopyCandidates.size(); ++i)
+		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(std::string_view(CopyCandidates[i].name), static_cast<int>(i)));
+	vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, 6, uiPosition.x + 70, 280, 500, 24, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+	vecSelDlgItems.push_back(std::make_unique<UiScrollbar>((*ArtScrollBarBackground)[0], (*ArtScrollBarThumb)[0], *ArtScrollBarArrow, MakeSdlRect(uiPosition.x + 580, 280, 25, 144)));
+	CopyUtf8(HeroListHint, WordWrapString(_("The copy keeps its level, items and spells. From then on, each hero goes its own way."), 600, GameFont12, 1, CtrTextScale::BottomScreen), sizeof(HeroListHint));
+	vecSelDlgItems.push_back(std::make_unique<UiArtText>(HeroListHint, MakeSdlRect(uiPosition.x + 20, 438, 600, 40), UiFlags::AlignCenter | UiFlags::FontSize12 | UiFlags::ColorUiSilver, 1, 18));
+	selhero_isSavegame = true;
+	UiInitList(SelheroCopyFocus, SelheroCopySelect, selhero_List_Init, vecSelDlgItems);
+}
+
+} // namespace
+#endif
+
 static void UiSelHeroDialog(
     bool (*fninfo)(bool (*fninfofunc)(_uiheroinfo *)),
     bool (*fncreate)(_uiheroinfo *),
@@ -1206,7 +1304,13 @@ static void UiSelHeroDialog(
     _selhero_selections *dlgresult,
     uint32_t *saveNumber)
 {
+#ifdef __3DS__
+	bool reopen;
+#endif
 	do {
+#ifdef __3DS__
+		reopen = false;
+#endif
 		gfnHeroInfo = fninfo;
 		gfnHeroCreate = fncreate;
 		gfnHeroStats = fnstats;
@@ -1255,6 +1359,16 @@ static void UiSelHeroDialog(
 		}
 		SelheroFree();
 
+#ifdef __3DS__
+		if (!HeroCopyMessage.empty()) {
+			UiSelOkDialog(nullptr, HeroCopyMessage.c_str(), false);
+			HeroCopyMessage.clear();
+			*saveNumber = selhero_heroInfo.saveNumber;
+			selhero_result = *dlgresult;
+			reopen = true;
+			continue;
+		}
+#endif
 		if (selhero_navigateYesNo) {
 			char dialogTitle[128] {};
 			char dialogText[256];
@@ -1278,7 +1392,11 @@ static void UiSelHeroDialog(
 				fnremove(&selhero_heroInfo);
 			}
 		}
+#ifdef __3DS__
+	} while (selhero_navigateYesNo || reopen);
+#else
 	} while (selhero_navigateYesNo);
+#endif
 
 	*dlgresult = selhero_result;
 	*saveNumber = selhero_heroInfo.saveNumber;

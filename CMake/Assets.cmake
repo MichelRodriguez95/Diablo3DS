@@ -241,8 +241,6 @@ endif()
 
 if(NINTENDO_3DS)
   list(APPEND devilutionx_assets
-    cacert.pem
-    licenses/jsmn.txt
     sfx/ctr/banner.wav
     data/ctr_character_background.pal8
     data/ctr_quest_background.pal8
@@ -262,7 +260,8 @@ if(NINTENDO_3DS)
     data/ctr_health_bar.pal8
     data/ctr_mana_bar.pal8
     data/ctr_experience_bar.pal8
-    data/ctr_loading.pal8)
+    data/ctr_loading.pal8
+    data/ctr_logo.pal8)
   # Optional: without them the game builds and runs the same, only without "Manuals" in Extras.
   foreach(manual data/manual_diablo.man data/manual_hellfire.man)
     if(EXISTS "${PROJECT_SOURCE_DIR}/assets/${manual}")

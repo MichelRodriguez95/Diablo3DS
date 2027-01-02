@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cstdio>
 #include <cstring>
 #include <istream>
 #include <utility>
@@ -18,9 +19,12 @@
 #include "dvlnet/sha256.hpp"
 #include "utils/format.hpp"
 #include "utils/language.h"
+#include "utils/log.hpp"
+#include "utils/paths.h"
 #include "utils/str_cat.hpp"
 #ifdef __3DS__
 #include "platform/ctr/network_progress.hpp"
+#include "platform/ctr/sockets.hpp"
 #endif
 
 namespace devilution::net {
@@ -130,13 +134,29 @@ public:
 			Finish(_("The server address is not valid."));
 			return;
 		}
-		socket.async_connect(endpoint, [self = shared_from_this()](const asio::error_code &error) {
-			if (self->Failed(error))
+		socket.async_connect(endpoint, [self = shared_from_this()](asio::error_code error) {
+			if (self->done)
 				return;
-			asio::async_read_until(self->socket, self->input_, '\n', [self](const asio::error_code &readError, size_t) {
-				if (!self->Failed(readError))
-					self->SendCommand();
-			});
+#ifdef __3DS__
+			// An immediate failure may come from the system's non-blocking connect: try a plain one on a new socket.
+			if (error && SDL_GetTicks() - self->started_ < 2000) {
+				self->firstConnectError_ = error.value();
+				// Kept on the SD card: the cause is still unknown, and the plain connect below hides it.
+				if (FILE *file = std::fopen((paths::PrefPath() + "online.txt").c_str(), "w"); file != nullptr) {
+					std::fprintf(file, "async_connect %d %s after %u ms\n", error.value(), error.message().c_str(), static_cast<unsigned>(SDL_GetTicks() - self->started_));
+					std::fclose(file);
+				}
+				asio::error_code ignored;
+				self->socket.close(ignored);
+				asio::ip::tcp::endpoint endpoint; // the 3DS headers do not allow capturing it
+				ParseAddress(CurrentHellsgateServer().address, endpoint);
+				self->socket.open(endpoint.protocol(), error);
+				if (!error)
+					self->socket.connect(endpoint, error);
+			}
+#endif
+			if (!self->Failed(error))
+				self->Connected();
 		});
 	}
 
@@ -144,7 +164,7 @@ public:
 	void CheckTimeout()
 	{
 		if (!done && SDL_GetTicks() - started_ >= RequestTimeout)
-			Finish(_("The server does not respond."));
+			Finish(StrCat(_("The server does not respond."), "\n", Details({})));
 	}
 
 	void Cancel()
@@ -164,7 +184,33 @@ private:
 	void Finish(std::string_view message)
 	{
 		error = message;
+		LogVerbose("Hellsgate: {}", error);
 		Cancel();
+	}
+
+	/** Short technical data for the error dialogs, to find out the cause without a debugger. */
+	std::string Details(const asio::error_code &code) const
+	{
+		std::string details = StrCat(CurrentHellsgateServer().address, " [", step_);
+		if (firstConnectError_ != 0)
+			details += StrCat(" ", firstConnectError_, "/");
+		if (code)
+			details += StrCat(" ", code.value());
+		details += "]";
+#ifdef __3DS__
+		const std::string localAddress = n3ds_localAddress();
+		details += StrCat(" 3DS: ", localAddress.empty() ? "-" : localAddress);
+#endif
+		return details;
+	}
+
+	void Connected()
+	{
+		step_ = "greeting";
+		asio::async_read_until(socket, input_, '\n', [self = shared_from_this()](const asio::error_code &readError, size_t) {
+			if (!self->Failed(readError))
+				self->SendCommand();
+		});
 	}
 
 	bool Failed(const asio::error_code &code)
@@ -172,7 +218,7 @@ private:
 		if (done)
 			return true; // cancelled
 		if (code)
-			Finish(_("Unable to connect to the server. Check its address and your internet connection."));
+			Finish(StrCat(_("Unable to connect to the server."), "\n", Details(code)));
 		return done;
 	}
 
@@ -206,6 +252,7 @@ private:
 			return;
 		}
 		// The token itself never travels: only proof of having it, valid for this command and connection.
+		step_ = "answer";
 		output_ = StrCat(token.substr(0, 4), " ", HmacSha256Hex(token, StrCat(greeting[2], "\n", command_)), " ", command_, "\n");
 		asio::async_write(socket, asio::buffer(output_), [self = shared_from_this()](const asio::error_code &writeError, size_t) {
 			if (!self->Failed(writeError))
@@ -249,6 +296,9 @@ private:
 
 	std::string command_;
 	bool untilClosed_;
+	/** What was being waited for, shown with connection errors. */
+	std::string_view step_ = "connect";
+	int firstConnectError_ = 0;
 	uint32_t started_ = 0;
 	std::string webPort_;
 	std::string output_;

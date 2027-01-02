@@ -30,7 +30,6 @@
 #ifdef __3DS__
 #include "DiabloUI/multi/selserver.h"
 #include "platform/ctr/sockets.hpp"
-#include "platform/ctr/update.hpp"
 #ifndef DISABLE_ZERO_TIER
 #include "dvlnet/zerotier_native.h"
 #include "platform/ctr/zerotier_log.hpp"
@@ -269,10 +268,6 @@ void SelconnSelect(size_t value)
 	SNetDestroy();
 #ifdef DISABLE_ZERO_TIER
 	if (provider == SELCONN_ZT) {
-		// The update check may still be using Wi-Fi.
-		CtrCancelUpdate();
-		while (CtrUpdateBusy())
-			SDL_Delay(10);
 		n3ds_socExit();
 	}
 #endif

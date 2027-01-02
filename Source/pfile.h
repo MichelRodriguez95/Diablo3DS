@@ -121,6 +121,14 @@ bool pfile_ui_set_hero_infos(bool (*uiAddHeroInfo)(_uiheroinfo *));
 void pfile_ui_set_class_stats(HeroClass playerClass, _uidefaultstats *classStats);
 uint32_t pfile_ui_get_first_unused_save_num();
 bool pfile_ui_save_create(_uiheroinfo *heroinfo);
+#ifdef __3DS__
+/**
+ * @brief Copies a single player hero into a free multiplayer slot. The original is not changed.
+ * @param[in,out] heroInfo The hero to copy; receives the name and slot of the copy.
+ * @param[out] removedItems Items left behind because other players' games would reject them.
+ */
+bool pfile_ui_copy_hero_to_multiplayer(_uiheroinfo &heroInfo, int &removedItems);
+#endif
 bool pfile_delete_save(_uiheroinfo *heroInfo);
 #ifdef __3DS__
 void pfile_show_pending_hellfire_intro(uint32_t saveNum);

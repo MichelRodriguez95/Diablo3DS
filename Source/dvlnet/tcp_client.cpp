@@ -102,6 +102,17 @@ int tcp_client::join(std::string_view addrstr)
 		ioc.restart();
 		while (!connected) { ioc.poll_one(); SDL_Delay(1); }
 		errorCode = asio::error::timed_out;
+	} else if (errorCode && SDL_GetTicks() - started < 2000) {
+		// The system's non-blocking connect can fail at once where a plain one works.
+		for (const auto &entry : range) {
+			asio::error_code ignored;
+			sock.close(ignored);
+			sock.open(entry.endpoint().protocol(), errorCode);
+			if (!errorCode)
+				sock.connect(entry.endpoint(), errorCode);
+			if (!errorCode)
+				break;
+		}
 	}
 #else
 	asio::connect(sock, range, errorCode);

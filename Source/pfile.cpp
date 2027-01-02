@@ -9,6 +9,7 @@
 #endif
 
 #include <cstddef>
+#include <algorithm>
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -550,6 +551,14 @@ void pfile_write_hero(SaveWriter &saveWriter, bool writeGameData)
 
 void RemoveAllInvalidItems(Player &player)
 {
+	// Removing an item of `MyPlayer` tells the other players, but heroes are loaded
+	// from the menus too, when there is no connection to send it through.
+	struct RestoreMyPlayer {
+		Player *player = MyPlayer;
+		~RestoreMyPlayer() { MyPlayer = player; }
+	} restoreMyPlayer;
+	MyPlayer = nullptr;
+
 	for (int i = 0; i < NUM_INVLOC; i++)
 		RemoveInvalidItem(player.InvBody[i]);
 	for (int i = 0; i < player._pNumInv; i++)
@@ -796,6 +805,85 @@ bool pfile_delete_save(_uiheroinfo *heroInfo)
 }
 
 #ifdef __3DS__
+bool pfile_ui_copy_hero_to_multiplayer(_uiheroinfo &heroInfo, int &removedItems)
+{
+	removedItems = 0;
+	const uint32_t newSaveNum = pfile_ui_get_first_unused_save_num();
+	if (newSaveNum >= MAX_CHARACTERS)
+		return false;
+
+	struct RestoreState {
+		bool multiplayer = gbIsMultiplayer;
+		uint32_t saveNumber = gSaveNumber;
+		Player *myPlayer = MyPlayer;
+		~RestoreState()
+		{
+			gbIsMultiplayer = multiplayer;
+			gSaveNumber = saveNumber;
+			MyPlayer = myPlayer;
+		}
+	} restoreState;
+
+	// The file name and the password of a save depend on the game mode.
+	Player &player = Players[0];
+	gbIsMultiplayer = false;
+	gSaveNumber = heroInfo.saveNumber;
+	MyPlayer = &player;
+	PlayerPack pkplr;
+	{
+		std::optional<SaveReader> archive = OpenSaveArchive(gSaveNumber);
+		if (!archive || !ReadHero(*archive, &pkplr))
+			return false;
+		if (ArchiveContainsGame(*archive))
+			pkplr.bIsHellfire = gbIsHellfireSaveGame ? 1 : 0;
+	}
+	UnPackPlayer(pkplr, player);
+	LoadHeroItems(player);
+	LoadHotkeys();
+	RemoveAllInvalidItems(player);
+
+	gbIsMultiplayer = true;
+	// A single item that fails these checks would keep the hero out of every game.
+	const auto checkItem = [&](Item &item) {
+		if (item.isEmpty())
+			return;
+		ItemNetPack packed {};
+		PackNetItem(item, packed);
+		Item unpacked;
+		if (UnPackNetItem(player, packed, unpacked))
+			return;
+		item.clear();
+		++removedItems;
+	};
+	for (Item &item : player.InvBody)
+		checkItem(item);
+	for (int i = 0; i < player._pNumInv; i++)
+		checkItem(player.InvList[i]);
+	for (Item &item : player.SpdList)
+		checkItem(item);
+	RemoveAllInvalidItems(player); // also closes the gaps
+
+	CopyUtf8(player._pName, heroInfo.name, sizeof(player._pName));
+	player.plrlevel = 0;
+	player.plrIsOnSetLevel = false;
+	// Other games also reject more life or mana than the level and attributes allow.
+	player._pMaxHPBase = std::min<int>(player._pMaxHPBase, player.calculateBaseLife());
+	player._pMaxManaBase = std::min<int>(player._pMaxManaBase, player.calculateBaseMana());
+	player._pHPBase = player._pMaxHPBase;
+	player._pManaBase = player._pMaxManaBase;
+	CalcPlrInv(player, false);
+
+	PackPlayer(pkplr, player);
+	SaveWriter saveWriter = GetSaveWriter(newSaveNum, /*carryForward=*/false);
+	saveWriter.RemoveHashEntries(GetFileName);
+	EncodeHero(saveWriter, &pkplr);
+	SaveHotkeys(saveWriter, player);
+	SaveHeroItems(saveWriter, player);
+	CopyUtf8(hero_names[newSaveNum], heroInfo.name, sizeof(hero_names[newSaveNum]));
+	heroInfo.saveNumber = newSaveNum;
+	return true;
+}
+
 void pfile_show_pending_hellfire_intro(uint32_t saveNum)
 {
 	if (!gbIsHellfire) return;

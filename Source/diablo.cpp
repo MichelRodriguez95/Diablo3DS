@@ -1437,6 +1437,15 @@ void ApplicationInit()
 #ifdef __3DS__
 	LoadPalette("ui_art\\diablo.pal");
 	UpdateSystemPalette(logical_palette);
+	// The flames burn for two turns; the first picture stays while the rest of the game loads.
+	for (int frame = 0; frame < 2 * CtrLogoFrames; ++frame) {
+		const uint32_t started = SDL_GetTicks();
+		Draw3DSLoadingScreen(GlobalBackBuffer(), frame % CtrLogoFrames);
+		RenderPresent();
+		const uint32_t elapsed = SDL_GetTicks() - started;
+		if (elapsed < CtrLogoFrameMs)
+			SDL_Delay(CtrLogoFrameMs - elapsed);
+	}
 	Draw3DSLoadingScreen(GlobalBackBuffer());
 	if (RenderDirectlyToOutputSurface && PalSurface != nullptr) {
 		const void *initialPixels = PalSurface->pixels;

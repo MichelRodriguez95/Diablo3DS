@@ -16,7 +16,6 @@
 #include "platform/ctr/random.hpp"
 #include "platform/ctr/sockets.hpp"
 #include "platform/ctr/system.h"
-#include "platform/ctr/update.hpp"
 #include "multi.h"
 #include "storm/storm_net.hpp"
 #if !defined(NONET) && !defined(DISABLE_ZERO_TIER)
@@ -131,7 +130,6 @@ void ctr_sys_shutdown()
 	stopped = true;
 	NetClose();
 	SNetDestroy();
-	CtrStopUpdateCheck();
 #if !defined(NONET) && !defined(DISABLE_ZERO_TIER)
 	net::zerotier_network_shutdown();
 	CtrZeroTierLogStop();
@@ -160,7 +158,7 @@ void ctr_sys_init()
 	romfsInit();
 	atexit([]() { romfsExit(); });
 
-	// Multiplayer and the update checker initialize SOC when needed. Avoid a
+	// Multiplayer initializes SOC when needed. Avoid a
 	// five-second Wi-Fi wait and a 1 MiB socket buffer in single player.
 	atexit([]() { n3ds_socExit(); });
 

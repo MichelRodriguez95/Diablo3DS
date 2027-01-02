@@ -46,6 +46,12 @@
 #ifndef USE_SDL1
 #include "controls/touch/renderers.h"
 #endif
+#ifdef __3DS__
+#include <algorithm>
+
+#include "engine/load_pcx.hpp"
+#include "platform/ctr/art_scale.hpp"
+#endif
 
 // Emscripten: ASYNCIFY does not support unwinding across threads, so loading must happen on the main thread.
 #if defined(__EMSCRIPTEN__)
@@ -219,17 +225,83 @@ void LoadCutsceneBackground(interface_mode uMsg)
 	sgdwProgress = 0;
 }
 
+#ifdef __3DS__
+/** The demon of the title picture, for the bottom screen, in its own colors. */
+std::optional<OwnedSurface> CtrLoadingDemon;
+std::array<SDL_Color, 256> CtrLoadingDemonPalette;
+
+/** The loading bar of the bottom screen. */
+constexpr SDL_Rect CtrBarFrame { 52, 240 + 207, 536, 17 };
+
+/** Reads the picture from the game files; must run before the loading thread starts using them. */
+void LoadCtrLoadingDemon()
+{
+	static bool attempted = false;
+	if (attempted)
+		return;
+	attempted = true;
+	const auto title = LoadPcx("ui_art\\title", std::nullopt, CtrLoadingDemonPalette.data(), false);
+	if (!title || (*title)[0].width() < 640 || (*title)[0].height() < 480)
+		return;
+	OwnedSurface original(640, 480);
+	SDL_FillSurfaceRect(original.surface, nullptr, 0);
+	RenderClxSprite(original, (*title)[0], { 0, 0 });
+	CtrLoadingDemon.emplace(320, 240);
+	ScaleCtrArt(*CtrLoadingDemon, original, MakeSdlRect(TitleArtX, 0, TitleArtWidth, 400), CtrLoadingDemonPalette.data(), CtrLoadingDemonPalette.data());
+}
+
+/** The whole picture on the top screen; the demon and the loading bar on the bottom one. */
+void DrawCtrCutsceneBackground(const Surface &out, const std::array<SDL_Color, 256> &palette)
+{
+	// Twice the size of the top screen: the original picture and its widescreen sides.
+	OwnedSurface picture(800, 480);
+	SDL_FillSurfaceRect(picture.surface, nullptr, 0);
+	if (ArtCutsceneWidescreen) {
+		const ClxSprite sprite = (*ArtCutsceneWidescreen)[0];
+		RenderClxSprite(picture, sprite, { (800 - sprite.width()) / 2, 0 });
+	}
+	ClxDraw(picture, { 80, 480 - 1 }, (*sgpBackCel)[0]);
+	OwnedSurface top(400, 240);
+	ScaleCtrArt(top, picture, MakeSdlRect(0, 0, 800, 480), palette.data(), palette.data());
+	out.ScaleBlitFromPreservingDownscale(top, MakeSdlRect(0, 0, 400, 240), MakeSdlRect(0, 0, 640, 240));
+
+	if (CtrLoadingDemon) {
+		OwnedSurface bottom(320, 240);
+		ScaleCtrArt(bottom, *CtrLoadingDemon, MakeSdlRect(0, 0, 320, 240), CtrLoadingDemonPalette.data(), palette.data());
+		out.ScaleBlitFromPreservingDownscale(bottom, MakeSdlRect(0, 0, 320, 240), MakeSdlRect(0, 240, 640, 240));
+	}
+	SDL_Rect frame = CtrBarFrame;
+	SDL_FillSurfaceRect(out.surface, &frame, BarColor[progress_id]);
+	SDL_Rect inside = MakeSdlRect(frame.x + 4, frame.y + 2, frame.w - 8, frame.h - 4);
+	SDL_FillSurfaceRect(out.surface, &inside, 0);
+}
+#endif
+
 void FreeCutsceneBackground()
 {
 	sgpBackCel = std::nullopt;
 	ArtCutsceneWidescreen = std::nullopt;
 }
 
+struct {
+	uint32_t loadStartedAt;
+	EventHandler prevHandler;
+	bool skipRendering;
+	bool done;
+	uint32_t drawnProgress;
+	std::array<SDL_Color, 256> palette;
+} ProgressEventHandlerState;
+
 void DrawCutsceneBackground()
 {
-	const Rectangle &uiRectangle = GetUIRectangle();
 	const Surface &out = GlobalBackBuffer();
 	SDL_FillSurfaceRect(out.surface, nullptr, 0);
+#ifdef __3DS__
+	// The loading thread sets `logical_palette`, so use the palette saved for this picture.
+	DrawCtrCutsceneBackground(out, ProgressEventHandlerState.palette);
+	return;
+#endif
+	const Rectangle &uiRectangle = GetUIRectangle();
 	if (ArtCutsceneWidescreen) {
 		const ClxSprite sprite = (*ArtCutsceneWidescreen)[0];
 		RenderClxSprite(out, sprite, { uiRectangle.position.x - ((sprite.width() - uiRectangle.size.width) / 2), uiRectangle.position.y });
@@ -241,6 +313,20 @@ void DrawCutsceneForeground()
 {
 	const Rectangle &uiRectangle = GetUIRectangle();
 	const Surface &out = GlobalBackBuffer();
+#ifdef __3DS__
+	// The bar inside the picture, and the one on the bottom screen.
+	SDL_Rect bars[] = {
+		MakeSdlRect((80 + BarPos[progress_id][0]) * 4 / 5, BarPos[progress_id][1] / 2, static_cast<int>(sgdwProgress) * 4 / 5, 11),
+		MakeSdlRect(CtrBarFrame.x + 6, CtrBarFrame.y + 3, static_cast<int>(sgdwProgress) * (CtrBarFrame.w - 12) / static_cast<int>(MaxProgress), CtrBarFrame.h - 6),
+	};
+	for (SDL_Rect &bar : bars) {
+		SDL_FillSurfaceRect(out.surface, &bar, BarColor[progress_id]);
+		if (DiabloUiSurface() == PalSurface)
+			BltFast(&bar, &bar);
+	}
+	RenderPresent();
+	return;
+#endif
 	constexpr int ProgressHeight = 22;
 	SDL_Rect rect = MakeSdlRect(
 	    out.region.x + BarPos[progress_id][0] + uiRectangle.position.x,
@@ -253,15 +339,6 @@ void DrawCutsceneForeground()
 		BltFast(&rect, &rect);
 	RenderPresent();
 }
-
-struct {
-	uint32_t loadStartedAt;
-	EventHandler prevHandler;
-	bool skipRendering;
-	bool done;
-	uint32_t drawnProgress;
-	std::array<SDL_Color, 256> palette;
-} ProgressEventHandlerState;
 
 void InitRendering()
 {
@@ -675,6 +752,9 @@ void ShowProgress(interface_mode uMsg)
 		// Always load the background (even if we end up skipping rendering it).
 		// This is because the MPQ archive can only be read by a single thread at a time.
 		LoadCutsceneBackground(uMsg);
+#ifdef __3DS__
+		LoadCtrLoadingDemon();
+#endif
 
 		// Save the palette at this point because the loading process may replace it.
 		ProgressEventHandlerState.palette = logical_palette;

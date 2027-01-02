@@ -99,6 +99,10 @@ void LoadBottomBackground()
 
 std::optional<OwnedSurface> LoadingBackground;
 bool LoadingBackgroundLoadAttempted = false;
+/** The band with the logo in the rest of the frames, one after another. */
+constexpr int LogoTop = 64;
+constexpr int LogoHeight = 96;
+AssetData LogoFrames;
 
 void LoadLoadingBackground()
 {
@@ -112,6 +116,9 @@ void LoadLoadingBackground()
 	for (int y = 0; y < BackgroundHeight; ++y) {
 		std::memcpy(LoadingBackground->at(0, y), src + y * BackgroundWidth, BackgroundWidth);
 	}
+	auto logo = LoadAsset("data\\ctr_logo.pal8");
+	if (logo && logo->size == static_cast<size_t>(BackgroundWidth) * LogoHeight * CtrLogoFrames)
+		LogoFrames = std::move(*logo);
 }
 
 } // namespace
@@ -240,7 +247,7 @@ void DrawCtrBarArtwork(const Surface &out, CtrBarArtwork bar, Point position, fl
 	}
 }
 
-void Draw3DSLoadingScreen(const Surface &out)
+void Draw3DSLoadingScreen(const Surface &out, int logoFrame)
 {
 	if (!LoadingBackgroundLoadAttempted)
 		LoadLoadingBackground();
@@ -248,6 +255,11 @@ void Draw3DSLoadingScreen(const Surface &out)
 	CtrWorldClearFrame();
 	SDL_FillSurfaceRect(out.surface, nullptr, 0);
 
+	if (LoadingBackground && LogoFrames.data != nullptr) {
+		const auto *frame = reinterpret_cast<const uint8_t *>(LogoFrames.data.get()) + static_cast<size_t>(logoFrame) * BackgroundWidth * LogoHeight;
+		for (int y = 0; y < LogoHeight; ++y)
+			std::memcpy(LoadingBackground->at(0, LogoTop + y), frame + y * BackgroundWidth, BackgroundWidth);
+	}
 	if (LoadingBackground) {
 		// Encode the complete native 400x240 frame, rather than placing a
 		// 400-wide image inside the 640-wide canvas and squeezing it again.

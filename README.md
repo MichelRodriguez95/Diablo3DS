@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/icon.png" width="96" alt="Diablo3DS icon"></p>
+<p align="center"><img src="docs/images/logo.webp" width="480" alt="Diablo 3DS"></p>
 
 # Diablo3DS
 
@@ -21,7 +21,8 @@ In FBI, choose **Remote Install → Scan QR Code**. The code always points to th
 **On the top screen**
 - Drawn at the full 800-pixel width of the 3DS, so it looks sharp instead of stretched.
 - No more ripple running across the picture while you walk.
-- In single player, your hero crosses the screen at a similar speed in every direction.
+- Your hero crosses the screen at a similar speed in every direction. Only Client-Server games, which a PC can join, keep the original timing.
+- Loading pictures are shown whole, with the progress bar below.
 
 **On the bottom screen**
 - A map that is always there. Tap it to switch between near, far and the whole level.
@@ -34,6 +35,7 @@ In FBI, choose **Remote Install → Scan QR Code**. The code always points to th
 - Hellfire support, and a full Spanish translation.
 
 **With friends**
+- Copy a single player hero to multiplayer, with its level, items and spells. The original stays as it was.
 - Nearby consoles over local wireless, or Client-Server over a network.
 - *Preview:* **Online**, with public and password-protected rooms. It needs a Hellsgate server, which is still in development and has not been released.
 
@@ -85,7 +87,7 @@ The panels go in this order: Quests, Character, Inventory and Spells.
 
 ## Building
 
-This repository only contains what the 3DS version needs. You will need [devkitPro](https://devkitpro.org/) with devkitARM and these packages: `3ds-sdl`, `3ds-curl`, `3ds-libpng`, `3ds-zlib` and `3ds-bzip2`. You also need CMake, Ninja, gettext, ffmpeg, `bannertool` and `makerom`.
+This repository only contains what the 3DS version needs. You will need [devkitPro](https://devkitpro.org/) with devkitARM and these packages: `3ds-sdl`, `3ds-libpng`, `3ds-zlib` and `3ds-bzip2`. You also need CMake, Ninja, gettext, ffmpeg, `bannertool` and `makerom`.
 
 ```sh
 git clone https://github.com/MichelRodriguez95/Diablo3DS
@@ -97,7 +99,7 @@ cmake --build build-3ds
 
 The remaining libraries are downloaded while configuring. You will find `diablo3ds.cia` and `diablo3ds.3dsx` in `build-3ds`. The game files are not needed to build.
 
-The 3DS checks are the scripts in `tools/tests`, and the technical notes are in [`docs/3ds`](docs/3ds).
+The 3DS checks are the scripts in `tools/tests`.
 
 ## Found a problem?
 
