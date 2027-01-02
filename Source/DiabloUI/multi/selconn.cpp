@@ -46,7 +46,7 @@ const char *ConnectionNames[] {
 	"ZeroTier",
 #endif
 #ifdef __3DS__
-	N_("Client-Server (PC/3DS)"),
+	N_("Local network"),
 #else
 	N_("Client-Server (TCP)"),
 #endif
@@ -115,7 +115,7 @@ bool WaitForZeroTierStartup()
 	}
 	std::string error;
 	if (state == net::CtrZeroTierStartup::NoWifi || state == net::CtrZeroTierStartup::SecureRandomFailed)
-		error = n3ds_networkError();
+		error = std::string(_(n3ds_networkError().c_str()));
 	else if (net::zerotier_network_error() != 0)
 		error = FormatRuntime(_("ZeroTier network connection failed (error {})."), net::zerotier_network_error());
 	else if (state == net::CtrZeroTierStartup::Starting || state == net::CtrZeroTierStartup::Started)
@@ -166,7 +166,7 @@ void SelconnLoad()
 	vecSelConnDlg.push_back(std::make_unique<UiArtText>(_("Multiplayer").data(), MakeSdlRect(24, 24, 592, 36), UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver));
 	vecSelConnDlg.push_back(std::make_unique<UiArtText>(selconn_Description, MakeSdlRect(50, 85, 540, 110), UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 1, 26));
 	vecSelConnDlg.push_back(std::make_unique<UiArtText>(_("Select Connection").data(), MakeSdlRect(50, 255, 540, 36), UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver));
-	vecSelConnDlg.push_back(std::make_unique<UiList>(vecConnItems, vecConnItems.size(), 65, 320, 510, 36, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::VerticalCenter | UiFlags::ColorUiGold));
+	vecSelConnDlg.push_back(std::make_unique<UiList>(vecConnItems, vecConnItems.size(), 20, 320, 600, 36, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::VerticalCenter | UiFlags::ColorUiGold));
 #else
 	const SDL_Rect rect1 = { (Sint16)(uiPosition.x + 24), ((Sint16)(uiPosition.y + 161)), 590, 35 };
 	vecSelConnDlg.push_back(std::make_unique<UiArtText>(_("Multi Player Game").data(), rect1, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
@@ -272,7 +272,7 @@ void SelconnSelect(size_t value)
 	}
 #endif
 	if ((provider == SELCONN_TCP || provider == SELCONN_ONLINE) && !n3ds_socInit()) {
-		const std::string error = n3ds_networkError();
+		const std::string error { _(n3ds_networkError().c_str()) };
 		SelconnFree();
 		UiSelOkDialog(_("Multiplayer").data(), error.c_str(), false);
 		SelconnLoad();

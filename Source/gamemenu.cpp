@@ -540,7 +540,7 @@ void gamemenu_on()
 		const std::string ip = n3ds_localAddress();
 		MenuNetworkAddress = ip.empty() ? "IP: unavailable" : "IP: " + ip;
 	} else if (gbIsMultiplayer && provider == SELCONN_ZT && !GameName.empty()) {
-		MenuNetworkAddress = (!PublicGame ? "Game ID: " : "Game: ") + GameName;
+		MenuNetworkAddress = std::string(!PublicGame ? _("Game ID: ") : _("Game: ")) + GameName;
 	} else if (gbIsMultiplayer && provider == SELCONN_ONLINE) {
 		MenuNetworkAddress = StrCat(_("Room: "), GameName);
 	}

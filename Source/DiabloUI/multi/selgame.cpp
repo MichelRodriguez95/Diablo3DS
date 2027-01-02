@@ -1,3 +1,6 @@
+#ifdef __3DS__
+#include "DiabloUI/multi/selserver.h"
+#endif
 #include "DiabloUI/multi/selgame.h"
 
 #include <algorithm>
@@ -78,6 +81,7 @@ extern int provider;
 #endif
 
 void SearchRooms(size_t value);
+void OpenMyWorld();
 
 namespace {
 
@@ -92,6 +96,9 @@ constexpr bool IsLocalWireless = false;
 bool ShowingRooms;
 constexpr int ItemSearchRooms = -2;
 constexpr int ItemLeaveRooms = -3;
+constexpr int ItemMyWorld = -4;
+/** The private room being created is the world that the server keeps for this account. */
+bool CreatingWorld;
 
 /** Games can be chosen from a list, which refreshes itself. */
 bool HasGameList()
@@ -263,6 +270,7 @@ void UiInitGameSelectionList(std::string_view search)
 {
 	selgame_enteringGame = false;
 	selgame_selectedGame = 0;
+	CreatingWorld = false;
 
 	if (provider == SELCONN_LOOPBACK) {
 		selgame_enteringGame = true;
@@ -337,8 +345,11 @@ void UiInitGameSelectionList(std::string_view search)
 		if (!ShowingRooms) {
 			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Search for a room"), ItemSearchRooms, UiFlags::ColorUiGold));
 			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Join with an ID"), 2, UiFlags::ColorUiGold));
-			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create public room"), 1, UiFlags::ColorUiGold));
-			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Create private room"), 0, UiFlags::ColorUiGold));
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("New public room"), 1, UiFlags::ColorUiGold));
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("New private room"), 0, UiFlags::ColorUiGold));
+#ifdef __3DS__
+			vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("My world"), ItemMyWorld, UiFlags::ColorUiGold));
+#endif
 		}
 	} else {
 #ifdef __3DS__
@@ -362,7 +373,7 @@ void UiInitGameSelectionList(std::string_view search)
 		if (Gamelist.empty()) {
 			// We expect the game list to be received after 3 seconds
 			if (provider == SELCONN_ONLINE) {
-				const std::string_view status = !net::HellsgateListReceived() ? _("Loading...") : net::HellsgateListError().empty() ? _("There are no rooms. Create one!") : _("Unable to load the rooms.");
+				const std::string_view status = !net::HellsgateListReceived() ? _("Loading...") : net::HellsgateListError().empty() ? _("No rooms yet") : _("Loading failed");
 				vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(status, -1, UiFlags::ElementDisabled | UiFlags::ColorUiSilver));
 			} else
 #if defined(__3DS__) && !defined(DISABLE_ZERO_TIER)
@@ -392,7 +403,7 @@ void UiInitGameSelectionList(std::string_view search)
 	const int actionCount = static_cast<int>(std::min<size_t>(6, vecSelGameDlgItems.size()));
 	// Reserve the heading above the six-row ZeroTier lobby; LAN actions stay centered.
 	const int actionTop = HasGameList() ? 280 : 240 + (240 - actionCount * actionHeight) / 2;
-	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, 6, uiPosition.x + 65, actionTop, 510, actionHeight, UiFlags::AlignCenter | UiFlags::VerticalCenter | (HasGameList() ? UiFlags::FontSize12 : UiFlags::FontSize24)));
+	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, 6, uiPosition.x + 20, actionTop, 600, actionHeight, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize24));
 #else
 	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, 6, uiPosition.x + 305, (uiPosition.y + 255), 285, 26, UiFlags::AlignCenter | UiFlags::FontSize24));
 
@@ -412,6 +423,10 @@ void UiInitGameSelectionList(std::string_view search)
 			SearchRooms(0);
 		} else if (itemValue == ItemLeaveRooms) {
 			selgame_GameSelection_Esc();
+#ifdef __3DS__
+		} else if (itemValue == ItemMyWorld) {
+			OpenMyWorld();
+#endif
 		} else if (itemValue >= 0) {
 			selgame_GameSelection_Select(itemValue);
 		}
@@ -451,6 +466,9 @@ void selgame_GameSelection_Focus(size_t value)
 	switch (item.m_value) {
 	case ItemSearchRooms:
 		CopyUtf8(selgame_Description, _("See the public rooms with a free place and join one."), sizeof(selgame_Description));
+		break;
+	case ItemMyWorld:
+		CopyUtf8(selgame_Description, _("Your private world. The server keeps its dungeon and its quests, to go on another day."), sizeof(selgame_Description));
 		break;
 	case ItemLeaveRooms:
 		CopyUtf8(selgame_Description, _("Choose a room to join. The list updates by itself."), sizeof(selgame_Description));
@@ -585,6 +603,105 @@ void SearchRooms(size_t /*value*/)
 	selgame_GameSelection_Init();
 }
 
+#ifdef __3DS__
+/** @brief Goes on with the world that the server keeps, or joins the friends that are already in it. */
+bool ContinueWorld(const net::HellsgateWorld &world)
+{
+	*m_game_data = world.gameData;
+	pfile_show_pending_hellfire_intro(gSaveNumber);
+	SDL_ClearError();
+	if (!world.players.empty()) {
+		CopyUtf8(selgame_Ip, world.id, sizeof(selgame_Ip));
+		CopyUtf8(selgame_Password, world.password, sizeof(selgame_Password));
+		return RunNetworkOperation([] { return SNetJoinGame(selgame_Ip, selgame_Password, gdwPlayerId); });
+	}
+	GameData gameInitInfo = world.gameData;
+	SwapGameDataLE(gameInitInfo);
+	net::OpenHellsgateWorldNext(true);
+	CopyUtf8(selgame_Password, world.password, sizeof(selgame_Password));
+	const bool opened = RunNetworkOperation([&] { return SNetCreateGame(nullptr, selgame_Password, reinterpret_cast<char *>(&gameInitInfo), sizeof(gameInitInfo), gdwPlayerId); });
+	net::OpenHellsgateWorldNext(false);
+	if (opened)
+		RestoreWorldOnStart(world.state);
+	return opened;
+}
+
+/** @brief The world of this account: one at most, so it has to be deleted to start another. */
+void OpenMyWorld()
+{
+	selgame_enteringGame = true;
+	gfnHeroInfo(UpdateHeroLevel);
+	title = _("My world").data();
+	const std::string worldTitle = title;
+	UiInitList_clear();
+	while (true) {
+		net::HellsgateWorld world;
+		RunNetworkOperation([&] {
+			world = net::FetchHellsgateWorld();
+			return true;
+		});
+		selgame_Free();
+		if (!world.error.empty()) {
+			UiOnlineMenu(worldTitle, world.error, {});
+			break;
+		}
+		if (world.id.empty()) {
+			const int choice = UiOnlineMenu(worldTitle, _("You have no world yet. The server keeps its dungeon and its quests, so that you can go on another day with your friends."), { std::string(_("Create my world")) });
+			if (choice != 0)
+				break;
+			selgame_Init();
+			CreatingWorld = true;
+			selgame_GameSelection_Select(0);
+			return;
+		}
+		const std::string_view difficulty = world.gameData.nDifficulty == DIFF_HELL ? _("Hell") : world.gameData.nDifficulty == DIFF_NIGHTMARE ? _("Nightmare") : _("Normal");
+		std::string text = FormatRuntime(_("ID: {:s}   Password: {:s}"), world.id, world.password);
+		text += '\n';
+		text += FormatRuntime(_(/* TRANSLATORS: {:s} means: Game Difficulty. */ "Difficulty: {:s}"), difficulty);
+		text += '\n';
+		text += world.players.empty() ? FormatRuntime(_("Saved: {:s}"), world.savedAt) : FormatRuntime(_("Playing now: {:s}"), world.players);
+		const int choice = UiOnlineMenu(worldTitle, text, { std::string(_("Continue")), std::string(_("Delete my world")) });
+		if (choice == 1) {
+			if (UiOnlineMenu(worldTitle, _("Delete your world? Its dungeon and its quests will be lost. Heroes are kept."), { std::string(_("Delete my world")) }) == 0) {
+				std::string error;
+				selgame_Init();
+				RunNetworkOperation([&] {
+					error = net::DeleteHellsgateWorld();
+					return true;
+				});
+				if (!error.empty()) {
+					selgame_Free();
+					UiOnlineMenu(worldTitle, error, {});
+				}
+			}
+			continue;
+		}
+		if (choice != 0)
+			break;
+		if (!IsGameCompatible(world.gameData)) {
+			UiOnlineMenu(worldTitle, GetErrorMessageIncompatibility(world.gameData), {});
+			continue;
+		}
+		selgame_Init();
+		if (!IsDifficultyAllowed(world.gameData.nDifficulty))
+			continue;
+		if (ContinueWorld(world)) {
+			UiInitList_clear();
+			selgame_endMenu = true;
+			return;
+		}
+		std::string error = SDL_GetError();
+		if (error.empty())
+			error = _("Unknown network error");
+		InitGameInfo();
+		selgame_Free();
+		UiOnlineMenu(worldTitle, error, {});
+	}
+	selgame_Init();
+	selgame_GameSelection_Init();
+}
+#endif
+
 void selgame_GameSelection_Select(size_t value)
 {
 	selgame_enteringGame = true;
@@ -634,7 +751,7 @@ void selgame_GameSelection_Select(size_t value)
 	switch (value) {
 	case 0:
 	case 1: {
-		title = (value == 0 && provider == SELCONN_ZT) ? _("Create Private Game").data() : _("Create Game").data();
+		title = CreatingWorld ? _("My world").data() : (value == 0 && provider == SELCONN_ZT) ? _("Create Private Game").data() : _("Create Game").data();
 
 		const SDL_Rect rect4 = { (Sint16)(uiPosition.x + 20), 248, 600, 26 };
 		vecSelGameDialog.push_back(std::make_unique<UiArtText>(_("Select Difficulty").data(), rect4, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
@@ -643,7 +760,7 @@ void selgame_GameSelection_Select(size_t value)
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Nightmare"), DIFF_NIGHTMARE));
 		vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Hell"), DIFF_HELL));
 
-		vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, vecSelGameDlgItems.size(), uiPosition.x + 70, 240 + (240 - 3 * 34) / 2, 500, 34, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+		vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, vecSelGameDlgItems.size(), uiPosition.x + 20, 240 + (240 - 3 * 34) / 2, 600, 34, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
 		UiInitList(selgame_Diff_Focus, selgame_Diff_Select, selgame_Diff_Esc, vecSelGameDialog, true);
 		break;
@@ -681,7 +798,7 @@ void selgame_GameSelection_Select(size_t value)
 	switch (value) {
 	case 0:
 	case 1: {
-		title = (value == 0 && provider == SELCONN_ZT) ? _("Create Private Game").data() : _("Create Game").data();
+		title = CreatingWorld ? _("My world").data() : (value == 0 && provider == SELCONN_ZT) ? _("Create Private Game").data() : _("Create Game").data();
 
 		const SDL_Rect rect4 = { (Sint16)(uiPosition.x + 299), (Sint16)(uiPosition.y + 211), 295, 35 };
 		vecSelGameDialog.push_back(std::make_unique<UiArtText>(_("Select Difficulty").data(), rect4, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
@@ -881,7 +998,7 @@ void selgame_GameSpeedSelection()
 	vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Faster"), 40));
 	vecSelGameDlgItems.push_back(std::make_unique<UiListItem>(_("Fastest"), 50));
 
-	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, vecSelGameDlgItems.size(), uiPosition.x + 70, 240 + (240 - 4 * 34) / 2, 500, 34, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+	vecSelGameDialog.push_back(std::make_unique<UiList>(vecSelGameDlgItems, vecSelGameDlgItems.size(), uiPosition.x + 20, 240 + (240 - 4 * 34) / 2, 600, 34, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
 	UiInitList(selgame_Speed_Focus, selgame_Speed_Select, selgame_Speed_Esc, vecSelGameDialog, true);
 #else
@@ -1088,7 +1205,7 @@ void selgame_Password_Select(size_t /*value*/)
 			else
 				error = SDL_GetError();
 			if (error.empty())
-				error = "Unknown network error";
+				error = _("Unknown network error");
 #if defined(__3DS__) && !defined(DISABLE_ZERO_TIER)
 			CtrZeroTierLogStage(error.c_str(), provider);
 #endif
@@ -1123,14 +1240,17 @@ void selgame_Password_Select(size_t /*value*/)
 #ifdef __3DS__
 	pfile_show_pending_hellfire_intro(gSaveNumber);
 #endif
-	if (RunNetworkOperation([&] { return SNetCreateGame(gameName, gamePassword, reinterpret_cast<char *>(&gameInitInfo), sizeof(gameInitInfo), gdwPlayerId); })) {
+	net::OpenHellsgateWorldNext(provider == SELCONN_ONLINE && CreatingWorld);
+	const bool created = RunNetworkOperation([&] { return SNetCreateGame(gameName, gamePassword, reinterpret_cast<char *>(&gameInitInfo), sizeof(gameInitInfo), gdwPlayerId); });
+	net::OpenHellsgateWorldNext(false);
+	if (created) {
 		UiInitList_clear();
 		selgame_endMenu = true;
 	} else {
 		selgame_Free();
 		std::string error = SDL_GetError();
 		if (error.empty())
-			error = "Unknown network error";
+			error = _("Unknown network error");
 		UiSelOkDialog(_("Multi Player Game").data(), error.c_str(), false);
 		selgame_Init();
 		selgame_GameSpeedSelection();

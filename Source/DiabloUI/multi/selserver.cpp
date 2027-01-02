@@ -63,7 +63,7 @@ int ShowList(const std::string &title, std::string_view text, const std::vector<
 	ServerItems.push_back(std::make_unique<UiListItem>(_("Back"), -1));
 	constexpr int ItemHeight = 30;
 	const int height = static_cast<int>(ServerItems.size()) * ItemHeight;
-	ServerDialog.push_back(std::make_unique<UiList>(ServerItems, ServerItems.size(), 65, 240 + (240 - height) / 2, 510, ItemHeight, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::VerticalCenter | UiFlags::ColorUiGold));
+	ServerDialog.push_back(std::make_unique<UiList>(ServerItems, ServerItems.size(), 20, 240 + (240 - height) / 2, 600, ItemHeight, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::VerticalCenter | UiFlags::ColorUiGold));
 	UiInitList(
 	    nullptr, [](size_t index) { ServerChoice = ServerItems[index]->m_value; }, []() { ServerChoice = -1; }, ServerDialog, true);
 
@@ -177,6 +177,11 @@ bool ManageServer(std::vector<OnlineServer> &servers, size_t index)
 }
 
 } // namespace
+
+int UiOnlineMenu(const std::string &title, std::string_view text, const std::vector<std::string> &entries)
+{
+	return ShowList(title, text, entries);
+}
 
 bool UiSelectOnlineServer()
 {

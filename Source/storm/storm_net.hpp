@@ -16,7 +16,7 @@ enum conn_type : uint8_t {
 	SELCONN_ZT,
 	SELCONN_TCP,
 	SELCONN_LOOPBACK,
-	/** Rooms of a Hellsgate server on the internet. */
+	/** Rooms of a HellsGate server on the internet. */
 	SELCONN_ONLINE,
 };
 
@@ -153,5 +153,8 @@ void DvlNet_SetGamePrivacy(bool isPublic);
 DvlNetLatencies DvlNet_GetLatencies(uint8_t playerId);
 /** @return Whether the connection with the game was cut. True only once for each cut. */
 bool DvlNet_TakeConnectionLost();
+/** @return Whether the online server keeps the state of this game. */
+bool DvlNet_IsSavedWorld();
+void DvlNet_SaveWorld(std::vector<unsigned char> state);
 
 } // namespace devilution

@@ -55,6 +55,8 @@ public:
 	void clear_password() override;
 	DvlNetLatencies get_latencies(uint8_t playerid) override;
 	bool take_connection_lost() override;
+	bool is_saved_world() override;
+	void save_world(buffer_t state) override;
 
 	virtual ~cdwrap() = default;
 };

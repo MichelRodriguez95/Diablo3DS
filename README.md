@@ -21,7 +21,7 @@ In FBI, choose **Remote Install → Scan QR Code**. The code always points to th
 **On the top screen**
 - Drawn at the full 800-pixel width of the 3DS, so it looks sharp instead of stretched.
 - No more ripple running across the picture while you walk.
-- Your hero crosses the screen at a similar speed in every direction. Only Client-Server games, which a PC can join, keep the original timing.
+- Your hero crosses the screen at a similar speed in every direction. Only local network games, which a PC can join, keep the original timing.
 - Loading pictures are shown whole, with the progress bar below.
 
 **On the bottom screen**
@@ -32,12 +32,13 @@ In FBI, choose **Remote Install → Scan QR Code**. The code always points to th
 **To explore**
 - Two quests from Hellspawn: the Butcher's Lair, and the Forest Lights, where Andariel is waiting.
 - An **Extras** menu with the cinematics, the soundtrack and a bestiary, all unlocked.
-- Hellfire support, and a full Spanish translation.
+- An illustrated guide with the story of Sanctuary and how to play, under **Extras**. Its pictures come from your own copy of the game.
+- Hellfire support, and everything in English and Spanish.
 
 **With friends**
 - Copy a single player hero to multiplayer, with its level, items and spells. The original stays as it was.
-- Nearby consoles over local wireless, or Client-Server over a network.
-- *Preview:* **Online**, with public and password-protected rooms. It needs a Hellsgate server, which is still in development and has not been released.
+- Nearby consoles over local wireless, or a local network game.
+- **Online**, with public rooms, private rooms and a saved world of your own, on a server run by you or by the community. [See below](#playing-online).
 
 ## Installing
 
@@ -49,6 +50,19 @@ You need a 3DS that can run homebrew. It is tested on a New 3DS XL; the original
 4. Install `Diablo3DS.cia` with FBI, or put `Diablo3DS.3dsx` in `/3ds/devilutionx/` and open it from the Homebrew Launcher.
 
 Saves (`.sv`, `.hsv`) and settings (`diablo.ini`) live in that same folder, which DevilutionX and Hellspawn also use. **Back up your saves before switching between apps.** Diablo3DS installs alongside Devil-3Ds and does not replace it.
+
+## Playing online
+
+Online games go through **[HellsGate](https://github.com/MichelRodriguez95/HellsGate)**, our open source server. **There is no official server: you set up your own**, on a PC at home or on a small VPS. It only needs Python. We hope the community will run its own servers and share them.
+
+1. Set up [HellsGate](https://github.com/MichelRodriguez95/HellsGate), or find someone who runs one.
+2. Create an account on its website, and wait for its administrator to approve it.
+3. On the console, go to **Multi Player → Online → Add server**, and enter the IP and the token from your account.
+4. Create a room, search for one, or open **My world**, whose dungeon and quests are kept for another day.
+
+Your hero is always saved on your console. If the server uses encryption, the console notices by itself. It accepts any certificate, so only join servers that you trust.
+
+Online is still young: it has been tried between one console and a PC, not yet with full rooms of four. Everyone should use the same version of Diablo3DS.
 
 ## Controls
 
@@ -111,6 +125,7 @@ The 3DS checks are the scripts in `tools/tests`.
 - **[DevilutionX](https://github.com/diasurgical/devilutionX)** and [its contributors](https://github.com/diasurgical/devilutionX/graphs/contributors): the engine.
 - **[Devilution](https://github.com/diasurgical/devilution#credits)**: the original reconstruction of the code.
 - **[Hellspawn-Diablo-3DS](https://github.com/VanarTechlab/Hellspawn-Diablo-3DS)**, by VanarTechlab: the forest and Butcher quests, the icon, and the ideas behind the 800-pixel picture and the Extras menu.
+- **[Mbed TLS](https://github.com/Mbed-TLS/mbedtls)**: the encryption of online games.
 - **Blizzard North**, **Blizzard Entertainment**, **Synergistic Software** and **Sierra**: for Diablo and Hellfire.
 
 ## License

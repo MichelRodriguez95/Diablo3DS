@@ -140,6 +140,16 @@ DvlNetLatencies cdwrap::get_latencies(uint8_t playerid)
 	return dvlnet_wrap->get_latencies(playerid);
 }
 
+bool cdwrap::is_saved_world()
+{
+	return dvlnet_wrap->is_saved_world();
+}
+
+void cdwrap::save_world(buffer_t state)
+{
+	dvlnet_wrap->save_world(std::move(state));
+}
+
 bool cdwrap::take_connection_lost()
 {
 	return dvlnet_wrap->take_connection_lost();

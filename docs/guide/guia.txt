@@ -1,0 +1,149 @@
+# Antes de empezar|Antes de empezar
+Esta guía se ha escrito para Diablo3DS. Cuenta con palabras nuevas la historia de Santuario y explica cómo jugar en tu consola.
+Los cuadros que verás no vienen en la descarga: la guía los toma de *tu propia copia* del juego, la que pusiste en la tarjeta SD.
+> Desliza el lápiz por la vista previa de abajo para leer. / L y R cambian de capítulo.
+@picture town
+# La guerra eterna|La guerra eterna
+Mucho antes del primer rey hubo una guerra sin principio conocido. De un lado, los *Altos Cielos*, donde la ley es luz. Del otro, los *Infiernos Abrasadores*, donde manda el más cruel. Ángeles y demonios la llaman el Gran Conflicto, y ninguno de los dos bandos ha sabido nunca cómo ganarla.
+Entre ambos quedó el mundo de los hombres. Durante siglos nadie aquí supo que existía esa guerra. Después fue peor: los dos bandos descubrieron que los mortales podían *elegir*, y que quien se ganara su voluntad inclinaría la balanza.
+## Los tres hermanos
+Tres señores gobernaban el Infierno por encima de los demás:
+*Mefisto*, Señor del Odio, el mayor, que enfrenta a los hermanos entre sí.
+*Baal*, Señor de la Destrucción, que no desea poseer nada, solo verlo caer.
+*Diablo*, Señor del Terror, el menor y el más paciente. Conoce el miedo de cada persona y se lo enseña.
+## El exilio
+Los demonios menores acabaron por rebelarse. Creían que sus señores perdían el tiempo con los humanos mientras los Cielos seguían en pie. Hubo una guerra dentro del Infierno, y los tres hermanos la perdieron. Como castigo fueron arrojados al mundo mortal, sin ejércitos y sin trono.
+Fue el peor error de los rebeldes. Era justo donde los tres querían estar.
+# Las piedras del alma|Las piedras del alma
+Reinos enteros se hundieron en el odio sin saber por qué. El arcángel *Tyrael* lo vio y decidió actuar a espaldas de los suyos. Reunió a magos de escuelas rivales, les dio un nombre, los *Horadrim*, y les entregó tres gemas capaces de encerrar a un demonio: las piedras del alma.
+La cacería duró años. Mefisto cayó primero, en las ciudades de Oriente. A Baal lo alcanzaron en el desierto, pero su piedra se quebró en la lucha. El mago *Tal Rasha* se ofreció entonces a guardar al demonio en su propio cuerpo, encadenado bajo la arena para siempre.
+Quedaba Diablo. Un grupo guiado por *Jered Cain* lo persiguió hasta las tierras verdes de Khanduras, en el oeste. Lo vencieron, encerraron su espíritu en la última piedra y la enterraron en lo más hondo de una cueva, junto a un río.
+Encima levantaron un monasterio, y debajo, galerías para sus muertos. Alrededor creció un pueblo tranquilo. Lo llamaron *Tristram*.
+> Una prisión solo dura / mientras alguien recuerda qué hay dentro.
+Pasaron las generaciones. Murió el último Horadrim, el monasterio quedó vacío y el secreto se volvió cuento de viejos.
+# El rey y el arzobispo|El rey Leoric
+Un noble del norte, *Leoric*, llegó a Khanduras y se proclamó rey. Era devoto y justo, y el pueblo aprendió a quererlo. Eligió Tristram como capital y convirtió el viejo monasterio en catedral. A su lado viajaba su consejero, el arzobispo *Lazarus*.
+Bajo sus pies, algo llevaba mucho tiempo esperando oír pasos.
+@picture cathedral
+Diablo llamó a Lazarus en sueños. El arzobispo bajó de noche por los pasadizos olvidados, encontró la piedra y la rompió contra el suelo. El Señor del Terror estaba libre, pero sin cuerpo.
+## La locura de Leoric
+Probó primero con el rey. Leoric resistió, y esa lucha le costó la razón. Empezó a ver traidores en cada puerta. Mandó ejecutar a vecinos inocentes, y Lazarus lo convenció de declarar la guerra al reino de Westmarch. El ejército marchó hacia una derrota segura.
+## El príncipe
+Diablo necesitaba a alguien más débil. Lazarus le llevó a *Albrecht*, el hijo pequeño del rey. El demonio tomó el cuerpo del niño, y con sus pesadillas fue dando forma al laberinto: cada miedo abrió una sala y le puso dentro un monstruo.
+Cuando *Lachdanan*, capitán de la guardia, volvió de la guerra con los pocos que quedaban, encontró al rey fuera de sí y tuvo que darle muerte. Leoric lo maldijo con su último aliento. Dicen que ni él ni sus caballeros descansan, y que el rey tampoco.
+## La trampa
+Lazarus reunió entonces al pueblo y pidió voluntarios para buscar al príncipe. Bajaron con hoces y horcas. El arzobispo los condujo hasta la sala de una bestia armada con un cuchillo enorme, y allí los dejó. Muy pocos volvieron a subir.
+Ahí empieza tu historia.
+# Lo que hay debajo|El laberinto
+Son dieciséis niveles, y cada grupo de cuatro es un mundo distinto.
+## Catedral · niveles 1 a 4
+Criptas de piedra, esqueletos y caídos que huyen cuando muere uno de los suyos. Pelea en las puertas: así solo te alcanza uno.
+## Catacumbas · niveles 5 a 8
+Los pasillos funerarios de los Horadrim. Aquí empiezan los arqueros en grupo y las salas grandes sin dónde cubrirse.
+@picture catacombs
+## Cuevas · niveles 9 a 12
+La roca se abre en ríos de lava. Muchas criaturas escupen ácido o fuego desde lejos: ve con resistencias.
+@picture caves
+## Infierno · niveles 13 a 16
+Ya no es nuestro mundo. Caballeros, súcubos y magos que se teletransportan. En el nivel 15 espera Lazarus; en el 16, *Diablo*.
+@picture hell
+# El final|El final (spoilers)
+*Aviso:* si nunca has acabado el juego, salta este capítulo.
+Con la caída de Diablo, el monstruo se deshace y en el suelo solo queda un niño: Albrecht. En su frente brilla la piedra del alma.
+Quien lo ha vencido comprende que el espíritu sigue dentro de la gema, y que tarde o temprano volverá a salir. Entonces toma la peor decisión con la mejor intención: se clava la piedra en su propia frente para encerrar al demonio con su voluntad.
+Se marcha de Tristram hacia Oriente, con una capucha que oculta la herida. Cree que lo lleva preso. No está claro quién lleva a quién.
+# Hellfire|Hellfire
+La expansión añade otra amenaza, ajena a los tres hermanos. *Na-Krul* fue un demonio que quiso traicionar a los suyos y acabó encerrado bajo el cementerio de Tristram. Un mago imprudente abrió la cripta, y lo que salió de ella se ha extendido por el campo.
+## El Nido
+Una colmena viva al otro lado del río. Para entrar, habla con *Lester el granjero*, que te dará una bomba rúnica para abrir el camino.
+@picture nest
+## La Cripta
+Está bajo el cementerio, y al fondo aguarda Na-Krul. Busca los libros de la última planta y léelos en el orden correcto: abrirás su sala con el demonio debilitado.
+@picture crypt
+# La gente de Tristram|La gente del pueblo
+Se quedaron los que no tenían adónde ir, o una razón para no irse.
+*Griswold el Herrero.* Compra, vende y repara armas y armaduras. Repara antes de bajar: un objeto con durabilidad cero se pierde.
+*Pepin el Curandero.* Cura tus heridas gratis y vende pociones.
+*Adria la Bruja.* Vive al otro lado del río. Vende libros, bastones, pergaminos y maná, y recarga bastones.
+*Caín el Sabio.* Último descendiente de los Horadrim. Identifica objetos por 100 monedas.
+*Wirt el Patapalo.* Cobra 50 monedas solo por enseñar lo que tiene. A veces merece la pena.
+*Gillian la Camarera.* Guarda tu alijo, que comparten todos tus héroes del mismo modo de juego.
+*Ogden el Tabernero.* Fue de los primeros en ver lo que pasaba. Escúchalo al llegar.
+*Farnham el Borracho.* Bajó con Lazarus y volvió. Desde entonces bebe.
+# Elige a tu héroe|Los héroes
+Cada nivel te da *5 puntos* para repartir. Cada clase tiene un máximo por atributo, así que conviene apoyarse en lo que mejor se le da.
+## Guerrero
+Empieza con Fuerza 30 y Vitalidad 25, y su Fuerza llega a 250. Aguanta en primera línea y repara sus cosas sin volver al pueblo, aunque gastan durabilidad máxima. Lleva siempre escudo.
+## Arpía
+Así llama el juego a la *Rogue*. Destreza 30, con máximo de 250. Nadie dispara mejor el arco. Desactiva trampas. Mantén la distancia y dispara desde las puertas.
+## Hechicero
+Magia 35, con máximo de 250. Muy frágil al principio y temible al final. Recarga sus bastones. Lee todos los libros que encuentres.
+## Monje
+Solo en Hellfire. Fuerza y Destreza hasta 150. Pelea con bastón o con las manos, y rinde mejor con armadura ligera.
+## Bardo y Bárbaro
+Clases ocultas de Hellfire, si están activadas. El Bardo puede llevar un arma en cada mano. El Bárbaro llega a 255 de Fuerza, pero a cero de Magia.
+# Atributos y combate|Combate
+*Fuerza.* Daño cuerpo a cuerpo y requisito de armas y armaduras.
+*Magia.* Maná y requisito de los libros de hechizos.
+*Destreza.* Acertar, esquivar y bloquear.
+*Vitalidad.* Vida.
+## El arma adecuada
+Contra *no muertos*, usa mazas: la espada les hace la mitad de daño.
+Contra *animales*, usa espadas: la maza les hace la mitad.
+Contra *demonios*, sirven las dos.
+## Cinco reglas para seguir vivo
+Lucha en las puertas, nunca en mitad de una sala.
+Mata primero a los que disparan o resucitan a otros.
+Lleva siempre un *Portal del pueblo*.
+Guarda la partida antes de abrir una puerta que no te guste.
+Si oyes una voz grave pidiendo carne fresca, cierra y vuelve con más nivel.
+# Hechizos|Hechizos
+Leer otro libro del mismo hechizo lo sube de nivel. Los pergaminos se gastan, pero piden menos.
+*Flecha de fuego* y *Rayo Cargado*: para empezar.
+*Rayo Santo*: barato, y solo daña a no muertos y a Diablo.
+*Curación*: sirve también en el pueblo.
+*Muro de Fuego*: ponlo en una puerta y espera detrás.
+*Maldición de Piedra*: detiene a casi cualquier enemigo.
+*Escudo de Maná*: los golpes gastan maná antes que vida.
+*Bola de Fuego* y *Cadena de Relámpagos*: para grupos grandes.
+*Gólem*: un compañero que pelea por ti.
+*Teletransporte*: la mejor forma de llegar, y de huir.
+Muchos monstruos resisten o ignoran un elemento. Lleva al menos *dos distintos*.
+# Objetos|Objetos
+*Blancos:* normales. *Azules:* mágicos. *Dorados:* únicos.
+Los objetos mágicos hay que identificarlos para que funcionen todas sus ventajas. Caín cobra 100 monedas; un pergamino hace lo mismo.
+Los elixires suben un punto de un atributo para siempre, sin pasar de tu máximo.
+*Santuarios.* Cada uno hace algo distinto, y no siempre bueno. Si no reconoces el nombre, piénsalo.
+# Controles de tu 3DS|Controles
+@console
+*Panel circular:* moverte.
+*A:* atacar, hablar y coger. *B:* cancelar.
+*X, Y, L y R:* los hechizos que asignes.
+*SELECT:* abre los paneles. *START:* menú del juego.
+*Cruceta abajo:* usa el objeto elegido del cinturón.
+## La pantalla de abajo
+Toca una *poción* para ver qué hace. Al tocarla no se gasta: se usa con la cruceta hacia abajo.
+Toca el *mapa* para cambiar entre cerca, lejos y nivel entero.
+Arrastra los objetos del cinturón para ordenarlos.
+## Dentro de los paneles
+*Cruceta izquierda y derecha:* cambiar de panel.
+*A:* coger o colocar. Mantenida, usa el objeto.
+*Y:* soltar. Mantenida, lo pasa al alijo.
+# Misiones de Hellspawn|Misiones nuevas
+Dos misiones que vienen del proyecto Hellspawn, de VanarTechlab. Solo están en *un jugador*.
+## La guarida del Carnicero
+Entra en la sala del *Carnicero*, en el nivel 2, y lanza allí *Portal del pueblo*. Se abrirá un portal rojo.
+## Luces del Bosque
+Con *nivel 18*, habla con Gillian. Te contará que han visto luces en el bosque. Cruza el puente del oeste y prepárate: al final te espera *Andariel*.
+# Jugar con otros|Multijugador
+Tu héroe se guarda en tu consola: nivel, objetos, oro y hechizos. La mazmorra y las misiones empiezan de nuevo en cada partida, salvo en *Mi mundo*.
+## Entradas abiertas
+En multijugador no hace falta bajar desde el nivel 1. Las entradas del pueblo piden nivel de héroe: *8* para las Catacumbas, *13* para las Cuevas y *17* para el Infierno.
+## Formas de jugar
+*3DS cercanas:* dos o más consolas juntas, sin router.
+*Red local:* con la dirección de quien crea la partida.
+*Online:* con un servidor HellsGate. Las salas públicas salen en *Buscar sala*; para las privadas hacen falta el ID y la clave.
+*Mi mundo:* tu propio mundo privado, dentro de Online. El servidor guarda su mazmorra y sus misiones para que sigas otro día. Puedes tener uno, y tus amigos entran con su ID y su clave.
+*Copiar un héroe* lleva una copia de un héroe de un jugador al multijugador. El original no cambia.
+Todos deben usar la *misma versión* de Diablo3DS.
+> Quédate un rato, / y cuida de quien baja contigo.

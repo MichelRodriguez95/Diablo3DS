@@ -1,0 +1,149 @@
+# Before you start|Before you start
+This guide was written for Diablo3DS. It tells the story of Sanctuary in new words and explains how to play on your console.
+The pictures are not part of the download: the guide takes them from *your own copy* of the game, the one you put on the SD card.
+> Slide the stylus over the preview below to read. / L and R change chapter.
+@picture town
+# The eternal war|The eternal war
+Long before the first king there was a war with no known beginning. On one side, the *High Heavens*, where law is light. On the other, the *Burning Hells*, where the cruellest rules. Angels and demons call it the Great Conflict, and neither side has ever known how to win it.
+Between them lay the world of men. For centuries nobody here knew of that war. Then it got worse: both sides found out that mortals could *choose*, and that whoever won their will would tip the scales.
+## The three brothers
+Three lords ruled Hell above all others:
+*Mephisto*, Lord of Hatred, the eldest, who turns brother against brother.
+*Baal*, Lord of Destruction, who wants to own nothing, only to see it fall.
+*Diablo*, Lord of Terror, the youngest and most patient. He knows what each person fears, and shows it to them.
+## The exile
+The lesser demons ended up rebelling. They thought their lords were wasting time on humans while Heaven still stood. There was a war inside Hell, and the three brothers lost it. As punishment they were thrown into the mortal world, with no armies and no throne.
+It was the rebels' worst mistake. That was exactly where the three wanted to be.
+# The soulstones|The soulstones
+Whole kingdoms sank into hatred without knowing why. The archangel *Tyrael* saw it and decided to act behind the backs of his own kind. He gathered mages from rival schools, gave them a name, the *Horadrim*, and handed them three gems able to imprison a demon: the soulstones.
+The hunt took years. Mephisto fell first, in the cities of the East. They caught Baal in the desert, but his stone broke in the fight. The mage *Tal Rasha* then offered to hold the demon in his own body, chained beneath the sand forever.
+Only Diablo was left. A group led by *Jered Cain* chased him to the green lands of Khanduras, in the west. They defeated him, locked his spirit in the last stone and buried it in the depths of a cave, beside a river.
+Above it they raised a monastery, and below it, galleries for their dead. A quiet town grew around it. They called it *Tristram*.
+> A prison only lasts / while someone remembers what is inside.
+Generations went by. The last Horadrim died, the monastery was left empty, and the secret became an old wives' tale.
+# The king and the archbishop|King Leoric
+A nobleman from the north, *Leoric*, came to Khanduras and proclaimed himself king. He was devout and fair, and the people learned to love him. He chose Tristram as his capital and turned the old monastery into a cathedral. At his side travelled his adviser, Archbishop *Lazarus*.
+Under their feet, something had been waiting a long time to hear footsteps.
+@picture cathedral
+Diablo called Lazarus in his dreams. The archbishop went down the forgotten passages by night, found the stone and smashed it on the floor. The Lord of Terror was free, but had no body.
+## Leoric's madness
+He tried the king first. Leoric resisted, and the struggle cost him his reason. He began to see traitors behind every door. He had innocent neighbours executed, and Lazarus talked him into declaring war on the kingdom of Westmarch. The army marched to certain defeat.
+## The prince
+Diablo needed someone weaker. Lazarus brought him *Albrecht*, the king's young son. The demon took the boy's body and shaped the labyrinth from his nightmares: each fear opened a room and put a monster inside.
+When *Lachdanan*, captain of the guard, came back from the war with the few who were left, he found the king out of his mind and had to kill him. Leoric cursed him with his last breath. They say that neither he nor his knights rest, and that the king does not either.
+## The trap
+Lazarus then gathered the townsfolk and asked for volunteers to look for the prince. They went down with sickles and pitchforks. The archbishop led them to the room of a beast armed with a huge cleaver, and left them there. Very few came back up.
+That is where your story begins.
+# What lies below|The labyrinth
+There are sixteen levels, and every four of them are a different world.
+## Cathedral · levels 1 to 4
+Stone crypts, skeletons, and fallen ones that run away when one of their own dies. Fight in doorways: that way only one can reach you.
+## Catacombs · levels 5 to 8
+The burial halls of the Horadrim. Here come the first groups of archers, and large rooms with nowhere to take cover.
+@picture catacombs
+## Caves · levels 9 to 12
+The rock opens into rivers of lava. Many creatures spit acid or fire from afar: bring resistances.
+@picture caves
+## Hell · levels 13 to 16
+This is no longer our world. Knights, succubi, and mages that teleport. Lazarus waits on level 15; on level 16, *Diablo*.
+@picture hell
+# The ending|The ending (spoilers)
+*Warning:* if you have never finished the game, skip this chapter.
+When Diablo falls, the monster melts away and only a child is left on the floor: Albrecht. The soulstone shines on his forehead.
+The one who defeated him understands that the spirit is still in the gem, and that sooner or later it will get out. So the hero makes the worst choice with the best intention: driving the stone into their own forehead, to hold the demon by force of will.
+The hero leaves Tristram for the East, under a hood that hides the wound, believing the demon is the prisoner. It is not clear who is carrying whom.
+# Hellfire|Hellfire
+The expansion adds another threat, unrelated to the three brothers. *Na-Krul* was a demon who tried to betray his own and ended up locked away under Tristram's graveyard. A careless mage opened the crypt, and what came out has spread through the countryside.
+## The Nest
+A living hive on the other side of the river. To get in, talk to *Lester the farmer*, who will give you a rune bomb to clear the way.
+@picture nest
+## The Crypt
+It lies under the graveyard, and Na-Krul waits at the bottom. Find the books on the last floor and read them in the right order: you will open his room with the demon weakened.
+@picture crypt
+# The people of Tristram|The townsfolk
+Those who stayed had nowhere to go, or a reason not to leave.
+*Griswold the Blacksmith.* Buys, sells and repairs weapons and armor. Repair before going down: an item with zero durability is lost.
+*Pepin the Healer.* Heals your wounds for free and sells potions.
+*Adria the Witch.* Lives across the river. Sells books, staves, scrolls and mana, and recharges staves.
+*Cain the Elder.* Last descendant of the Horadrim. Identifies items for 100 gold.
+*Wirt the Peg-legged boy.* Charges 50 gold just to show what he has. Sometimes it is worth it.
+*Gillian the Barmaid.* Keeps your stash, shared by all your heroes of the same game mode.
+*Ogden the Tavern owner.* One of the first to see what was happening. Listen to him when you arrive.
+*Farnham the Drunk.* Went down with Lazarus and came back. He has been drinking since.
+# Choose your hero|The heroes
+Each level gives you *5 points* to spend. Every class has a maximum for each attribute, so lean on what it does best.
+## Warrior
+Starts with Strength 30 and Vitality 25, and Strength goes up to 250. Holds the front line and repairs gear without going back to town, although that wears down maximum durability. Always carry a shield.
+## Rogue
+Dexterity 30, with a maximum of 250. Nobody shoots a bow better. Disarms traps. Keep your distance and shoot from doorways.
+## Sorcerer
+Magic 35, with a maximum of 250. Very fragile at first and fearsome in the end. Recharges staves. Read every book you find.
+## Monk
+Only in Hellfire. Strength and Dexterity up to 150. Fights with a staff or bare hands, and does better in light armor.
+## Bard and Barbarian
+Hidden Hellfire classes, if they are enabled. The Bard can hold a weapon in each hand. The Barbarian reaches 255 Strength, but zero Magic.
+# Attributes and combat|Combat
+*Strength.* Melee damage, and required by weapons and armor.
+*Magic.* Mana, and required by spell books.
+*Dexterity.* Hitting, dodging and blocking.
+*Vitality.* Life.
+## The right weapon
+Against the *undead*, use maces: a sword does half damage to them.
+Against *animals*, use swords: a mace does half damage to them.
+Against *demons*, both work.
+## Five rules to stay alive
+Fight in doorways, never in the middle of a room.
+First kill those who shoot or raise others.
+Always carry a *Town Portal*.
+Save the game before opening a door you do not like.
+If you hear a deep voice asking for fresh meat, close the door and come back at a higher level.
+# Spells|Spells
+Reading another book of the same spell raises its level. Scrolls are used up, but ask for less.
+*Firebolt* and *Charged Bolt*: to get started.
+*Holy Bolt*: cheap, and only hurts the undead and Diablo.
+*Healing*: also works in town.
+*Fire Wall*: put it in a doorway and wait behind.
+*Stone Curse*: stops almost any enemy.
+*Mana Shield*: hits drain mana before life.
+*Fireball* and *Chain Lightning*: for large groups.
+*Golem*: a companion that fights for you.
+*Teleport*: the best way to arrive, and to run away.
+Many monsters resist or ignore one element. Carry at least *two different ones*.
+# Items|Items
+*White:* normal. *Blue:* magic. *Gold:* unique.
+Magic items must be identified for all their bonuses to work. Cain charges 100 gold; a scroll does the same.
+Elixirs raise an attribute by one point forever, without going past your maximum.
+*Shrines.* Each one does something different, and not always good. If you do not recognize the name, think twice.
+# Controls on your 3DS|Controls
+@console
+*Circle Pad:* move.
+*A:* attack, talk and pick up. *B:* cancel.
+*X, Y, L and R:* the spells you assign.
+*SELECT:* opens the panels. *START:* game menu.
+*D-Pad down:* uses the chosen belt item.
+## The lower screen
+Touch a *potion* to see what it does. Touching does not use it: press down on the D-Pad for that.
+Touch the *map* to switch between near, far and the whole level.
+Drag the belt items to sort them.
+## Inside the panels
+*D-Pad left and right:* change panel.
+*A:* pick up or place. Held, it uses the item.
+*Y:* drop. Held, it moves it to the stash.
+# Hellspawn quests|New quests
+Two quests that come from the Hellspawn project, by VanarTechlab. They are only in *single player*.
+## The Butcher's lair
+Enter the *Butcher's* room, on level 2, and cast *Town Portal* there. A red portal will open.
+## Lights in the Forest
+At *level 18*, talk to Gillian. She will tell you that lights have been seen in the forest. Cross the west bridge and get ready: *Andariel* waits at the end.
+# Playing with others|Multiplayer
+Your hero is saved on your console: level, items, gold and spells. The dungeon and the quests start over in every game, except in *My world*.
+## Open entrances
+In multiplayer you do not need to go down from level 1. The town entrances ask for a hero level: *8* for the Catacombs, *13* for the Caves and *17* for Hell.
+## Ways to play
+*Nearby 3DS:* two or more consoles together, without a router.
+*Local network:* with the address of whoever creates the game.
+*Online:* with a HellsGate server. Public rooms are in *Search for a room*; private ones need their ID and password.
+*My world:* your own private world, in Online. The server keeps its dungeon and its quests so that you can go on another day. You can have one, and your friends join with its ID and password.
+*Copy a hero* takes a copy of a single player hero to multiplayer. The original does not change.
+Everybody must use the *same version* of Diablo3DS.
+> Stay a while, / and look after those who go down with you.

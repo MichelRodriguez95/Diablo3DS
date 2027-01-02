@@ -680,7 +680,7 @@ void SelheroListSelect(size_t value)
 		// Center the list above the bottom-screen class description.
 		const int visibleClasses = static_cast<int>(std::min<size_t>(vecSelHeroDlgItems.size(), 6));
 		const int itemY = 240 + (172 - visibleClasses * itemH) / 2;
-		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, std::min<size_t>(vecSelHeroDlgItems.size(), 6), uiPosition.x + 150, itemY, 340, itemH, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, std::min<size_t>(vecSelHeroDlgItems.size(), 6), uiPosition.x + 20, itemY, 600, itemH, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
 		const SDL_Rect rectScrollBar = { (Sint16)(uiPosition.x + 500), itemY, 25, visibleClasses * itemH };
 		vecSelDlgItems.push_back(std::make_unique<UiScrollbar>((*ArtScrollBarBackground)[0], (*ArtScrollBarThumb)[0], *ArtScrollBarArrow, rectScrollBar));
@@ -748,7 +748,7 @@ void SelheroListSelect(size_t value)
 		vecSelHeroDlgItems.clear();
 		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("Load Game"), 0));
 		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("Reset World"), 1));
-		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, vecSelHeroDlgItems.size(), uiPosition.x + 70, 318, 500, 36, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, vecSelHeroDlgItems.size(), uiPosition.x + 20, 318, 600, 36, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 		CopyUtf8(HeroLoadHint, WordWrapString(_("Reset World: change map layouts and respawn monsters. Your level, stats, items and spells stay."), 600, GameFont12, 1, CtrTextScale::BottomScreen), sizeof(HeroLoadHint));
 		vecSelDlgItems.push_back(std::make_unique<UiArtText>(HeroLoadHint, MakeSdlRect(uiPosition.x + 20, 402, 600, 76), UiFlags::AlignCenter | UiFlags::FontSize12 | UiFlags::ColorUiSilver, 1, 17));
 #else
@@ -1162,9 +1162,9 @@ void selhero_List_Init()
 	}
 	vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("New Hero"), static_cast<int>(selhero_SaveCount)));
 	if (selhero_isMultiPlayer)
-		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("Copy a single player hero"), static_cast<int>(selhero_SaveCount + 1)));
+		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("Copy a hero"), static_cast<int>(selhero_SaveCount + 1)));
 
-	vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, 6, uiPosition.x + 70, 280, 500, 24, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+	vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, 6, uiPosition.x + 20, 280, 600, 24, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
 	const SDL_Rect rect2 = { (Sint16)(uiPosition.x + 580), 280, 25, 144 };
 	vecSelDlgItems.push_back(std::make_unique<UiScrollbar>((*ArtScrollBarBackground)[0], (*ArtScrollBarThumb)[0], *ArtScrollBarArrow, rect2));
@@ -1281,11 +1281,11 @@ void SelheroCopyInit()
 
 	const Point uiPosition = GetUIRectangle().position;
 	vecSelDlgItems.clear();
-	vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Copy a single player hero").data(), MakeSdlRect(uiPosition.x + 20, 248, 600, 26), UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
+	vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Copy a hero").data(), MakeSdlRect(uiPosition.x + 20, 248, 600, 26), UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
 	vecSelHeroDlgItems.clear();
 	for (size_t i = 0; i < CopyCandidates.size(); ++i)
 		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(std::string_view(CopyCandidates[i].name), static_cast<int>(i)));
-	vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, 6, uiPosition.x + 70, 280, 500, 24, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+	vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, 6, uiPosition.x + 20, 280, 600, 24, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 	vecSelDlgItems.push_back(std::make_unique<UiScrollbar>((*ArtScrollBarBackground)[0], (*ArtScrollBarThumb)[0], *ArtScrollBarArrow, MakeSdlRect(uiPosition.x + 580, 280, 25, 144)));
 	CopyUtf8(HeroListHint, WordWrapString(_("The copy keeps its level, items and spells. From then on, each hero goes its own way."), 600, GameFont12, 1, CtrTextScale::BottomScreen), sizeof(HeroListHint));
 	vecSelDlgItems.push_back(std::make_unique<UiArtText>(HeroListHint, MakeSdlRect(uiPosition.x + 20, 438, 600, 40), UiFlags::AlignCenter | UiFlags::FontSize12 | UiFlags::ColorUiSilver, 1, 18));

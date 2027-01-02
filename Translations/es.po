@@ -12690,7 +12690,7 @@ msgstr "Pantalla"
 
 #: Source/options.cpp
 msgid "Auto Pickup"
-msgstr "Recogida automática"
+msgstr "Autorrecogida"
 
 #: Source/options.cpp
 msgid "Game Rules"
@@ -13390,8 +13390,8 @@ msgid "Play over the internet in the rooms of a server. You need an account on i
 msgstr "Juega por internet en las salas de un servidor. Necesitas una cuenta en él."
 
 #: Diablo3DS
-msgid "The server does not recognize your token. Copy it from your account at http://{:s}:{:s}"
-msgstr "El servidor no reconoce tu token. Cópialo de tu cuenta en http://{:s}:{:s}"
+msgid "The server does not recognize your token. Copy it from your account at {:s}://{:s}:{:s}"
+msgstr "El servidor no reconoce tu token. Cópialo de tu cuenta en {:s}://{:s}:{:s}"
 
 #: Diablo3DS
 msgid "An administrator has not approved your account yet."
@@ -13438,8 +13438,8 @@ msgid "Unable to connect to the server."
 msgstr "No se puede conectar con el servidor."
 
 #: Diablo3DS
-msgid "This is not a Hellsgate server."
-msgstr "Esto no es un servidor Hellsgate."
+msgid "This is not a HellsGate server."
+msgstr "Esto no es un servidor HellsGate."
 
 #: Diablo3DS
 msgid "The server uses another version. Update the game or the server."
@@ -13514,11 +13514,11 @@ msgid "Diablo heroes and Hellfire heroes cannot play together. Choose a hero of 
 msgstr "Los héroes de Diablo y los de Hellfire no pueden jugar juntos. Elige un héroe del otro juego."
 
 #: Diablo3DS
-msgid "Create public room"
+msgid "New public room"
 msgstr "Crear sala pública"
 
 #: Diablo3DS
-msgid "Create private room"
+msgid "New private room"
 msgstr "Crear sala privada"
 
 #: Diablo3DS
@@ -13603,3 +13603,87 @@ msgstr "La copia conserva nivel, objetos y hechizos. Desde ahí, cada héroe ava
 
 msgid "The connection with the room was lost. You are now playing alone. To return, leave the game and join again."
 msgstr "Se ha perdido la conexión con la sala. Ahora juegas solo. Para volver, sal de la partida y entra otra vez."
+
+msgid "My world"
+msgstr "Mi mundo"
+
+msgid "Create my world"
+msgstr "Crear mi mundo"
+
+msgid "Delete my world"
+msgstr "Eliminar mi mundo"
+
+msgid "You have no world yet. The server keeps its dungeon and its quests, so that you can go on another day with your friends."
+msgstr "Aún no tienes un mundo. El servidor guarda su mazmorra y sus misiones para que sigas otro día con tus amigos."
+
+#, c++-format
+msgid "ID: {:s}   Password: {:s}"
+msgstr "ID: {:s}   Clave: {:s}"
+
+#, c++-format
+msgid "Saved: {:s}"
+msgstr "Guardado: {:s}"
+
+#, c++-format
+msgid "Playing now: {:s}"
+msgstr "Jugando ahora: {:s}"
+
+msgid "Delete your world? Its dungeon and its quests will be lost. Heroes are kept."
+msgstr "¿Eliminar tu mundo? Se perderán su mazmorra y sus misiones. Los héroes se conservan."
+
+msgid "Your private world. The server keeps its dungeon and its quests, to go on another day."
+msgstr "Tu mundo privado. El servidor guarda su mazmorra y sus misiones para seguir otro día."
+
+msgid "That world is closed. Its owner has to open it first."
+msgstr "Ese mundo está cerrado. Primero tiene que abrirlo su dueño."
+
+msgid "Your friends are in your world now. Try again to join them."
+msgstr "Tus amigos están ahora en tu mundo. Inténtalo otra vez para entrar con ellos."
+
+msgid "Your saved world cannot be read. It is still on the server."
+msgstr "No se puede leer tu mundo guardado. Sigue en el servidor."
+
+msgid "Continue"
+msgstr "Continuar"
+
+msgid "Diablo3DS Guide"
+msgstr "Guía Diablo3DS"
+
+msgid "Diablo (Spanish)"
+msgstr "Diablo"
+
+msgid "Hellfire (Spanish)"
+msgstr "Hellfire"
+
+msgid "Ending"
+msgstr "Final"
+
+msgid "Local network"
+msgstr "Red local"
+
+msgid "No rooms yet"
+msgstr "Aún no hay salas"
+
+msgid "Loading failed"
+msgstr "Error al cargar"
+
+msgid "Copy a hero"
+msgstr "Copiar un héroe"
+
+msgid "Unknown network error"
+msgstr "Error de red desconocido"
+
+msgid "none"
+msgstr "ninguno"
+
+msgid "Cancelled."
+msgstr "Cancelado."
+
+msgid "Not enough memory for networking."
+msgstr "No hay memoria suficiente para la red."
+
+msgid "No Wi-Fi connection. Connect in System Settings."
+msgstr "Sin conexión Wi-Fi. Conéctate en la configuración de la consola."
+
+msgid "The encrypted connection failed."
+msgstr "Ha fallado la conexión cifrada."

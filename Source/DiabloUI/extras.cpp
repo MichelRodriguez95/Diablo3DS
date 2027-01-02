@@ -88,7 +88,7 @@ int ShowList(std::string_view title, const std::vector<std::string> &entries, si
 	const int count = static_cast<int>(ExtrasItems.size());
 	const int itemHeight = std::min(36, Available / count);
 	const int y = BottomScreenY + Top + (Available - count * itemHeight) / 2;
-	ExtrasDialog.push_back(std::make_unique<UiList>(ExtrasItems, ExtrasItems.size(), x + 40, y, 560, itemHeight, UiFlags::FontSize24 | UiFlags::ColorUiGold | UiFlags::AlignCenter | UiFlags::VerticalCenter, 2));
+	ExtrasDialog.push_back(std::make_unique<UiList>(ExtrasItems, ExtrasItems.size(), x + 20, y, 600, itemHeight, UiFlags::FontSize24 | UiFlags::ColorUiGold | UiFlags::AlignCenter | UiFlags::VerticalCenter, 2));
 	UiInitList(nullptr, ExtrasSelect, ExtrasEsc, ExtrasDialog, true, nullptr, nullptr, selected);
 
 	ExtrasChoice = std::nullopt;
@@ -117,10 +117,10 @@ void ShowCinematics()
 	add("gendata\\diablo1.smk", std::string(_("Intro")));
 	add("gendata\\Hellfire.smk", std::string(_("Hellfire Intro")));
 	add("gendata\\fprst3.smk", std::string(_("The Monastery")));
-	const std::string victory { _("Diablo Defeated") };
-	add("gendata\\diabvic2.smk", StrCat(victory, " (", _("Warrior"), ")"));
-	add("gendata\\diabvic3.smk", StrCat(victory, " (", _("Rogue"), ")"));
-	add("gendata\\diabvic1.smk", StrCat(victory, " (", _("Sorcerer"), ")"));
+	const std::string victory { _("Ending") };
+	add("gendata\\diabvic2.smk", StrCat(victory, ": ", _("Warrior")));
+	add("gendata\\diabvic3.smk", StrCat(victory, ": ", _("Rogue")));
+	add("gendata\\diabvic1.smk", StrCat(victory, ": ", _("Sorcerer")));
 	add("gendata\\diabend.smk", std::string(_("The Hooded One")));
 
 	std::vector<std::string> names;
@@ -163,11 +163,27 @@ void ShowManuals()
 		const char *name;
 	};
 	// Each manual opens where it was left.
-	static std::array<int, 2> positions {};
-	constexpr std::array<Manual, 2> Manuals { { { "data\\manual_diablo.man", "Diablo" }, { "data\\manual_hellfire.man", "Hellfire" } } };
+	static std::array<int, 3> positions {};
+	const bool spanish = GetLanguageCode().substr(0, 2) == "es";
+	const std::array<Manual, 3> Manuals { {
+		{ spanish ? "data\\guide.man" : "data\\guide_en.man", N_("Diablo3DS Guide") },
+		// These two are only in Spanish.
+		{ "data\\manual_diablo.man", N_("Diablo (Spanish)") },
+		{ "data\\manual_hellfire.man", N_("Hellfire (Spanish)") },
+	} };
+	std::vector<std::string> names;
+	std::vector<size_t> available;
+	for (size_t i = 0; i < Manuals.size(); i++) {
+		if (!HaveManual(Manuals[i].path))
+			continue;
+		names.emplace_back(_(Manuals[i].name));
+		available.push_back(i);
+	}
 	int choice = 0;
-	while ((choice = ShowList(_("Manuals"), { Manuals[0].name, Manuals[1].name }, static_cast<size_t>(choice))) >= 0)
-		UiShowManual(Manuals[static_cast<size_t>(choice)].path, positions[static_cast<size_t>(choice)]);
+	while ((choice = ShowList(_("Manuals"), names, static_cast<size_t>(choice))) >= 0) {
+		const size_t manual = available[static_cast<size_t>(choice)];
+		UiShowManual(Manuals[manual].path, positions[manual]);
+	}
 }
 
 class Bestiary {
@@ -465,7 +481,7 @@ void UiExtrasMenu()
 
 	int choice = 0;
 	std::vector<std::string> entries { std::string(_("Cinematics")), std::string(_("Soundtrack")), std::string(_("Bestiary")) };
-	if (HaveManual("data\\manual_diablo.man"))
+	if (HaveManual("data\\guide.man"))
 		entries.emplace_back(_("Manuals"));
 	while ((choice = ShowList(_("Extras"), entries, static_cast<size_t>(choice))) >= 0) {
 		switch (choice) {

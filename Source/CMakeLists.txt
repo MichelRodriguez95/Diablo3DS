@@ -1035,7 +1035,8 @@ if(NOT NONET)
     list(APPEND libdevilutionx_SRCS
       dvlnet/hellsgate_client.cpp
       dvlnet/tcp_client.cpp
-      dvlnet/tcp_server.cpp)
+      dvlnet/tcp_server.cpp
+      dvlnet/tls_session.cpp)
   endif()
   if(NOT DISABLE_ZERO_TIER)
     list(APPEND libdevilutionx_SRCS
@@ -1208,6 +1209,9 @@ if(NOT NONET)
   endif()
   if(PACKET_ENCRYPTION)
     target_link_libraries(libdevilutionx PUBLIC sodium)
+    if(NOT DISABLE_TCP)
+      target_link_libraries(libdevilutionx PRIVATE mbedtls)
+    endif()
   endif()
 endif()
 

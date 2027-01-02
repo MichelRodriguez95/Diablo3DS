@@ -329,6 +329,25 @@ void CheckDropPlayer()
 	}
 }
 
+/** State for the next game. Empty if it starts from the beginning. */
+std::vector<uint8_t> WorldToRestore;
+uint32_t LastWorldSave;
+constexpr uint32_t WorldSaveInterval = 60000;
+
+/** One of the players saves the world from time to time; the rest would send the same. */
+void SaveOnlineWorldPeriodically()
+{
+	const uint32_t now = SDL_GetTicks();
+	if (!gbIsMultiplayer || now - LastWorldSave < WorldSaveInterval || MyPlayer->_pLvlChanging)
+		return;
+	LastWorldSave = now;
+	for (uint8_t i = 0; i < MyPlayerId; i++) {
+		if ((player_state[i] & PS_CONNECTED) != 0)
+			return;
+	}
+	SaveOnlineWorld();
+}
+
 /** When the connection is cut, says so and goes on without the other players. */
 void CheckConnectionLost()
 {
@@ -743,6 +762,7 @@ bool multi_handle_delta()
 		}
 	}
 	MonsterSeeds();
+	SaveOnlineWorldPeriodically();
 
 	return true;
 }
@@ -847,8 +867,20 @@ void NetClose()
 	}
 }
 
+void RestoreWorldOnStart(std::vector<uint8_t> world)
+{
+	WorldToRestore = std::move(world);
+}
+
+void SaveOnlineWorld()
+{
+	if (gbIsMultiplayer && DvlNet_IsSavedWorld())
+		DvlNet_SaveWorld(ExportWorld());
+}
+
 bool NetInit(bool bSinglePlayer)
 {
+	WorldToRestore.clear();
 	while (true) {
 		SetRndSeed(0);
 		InitGameInfo();
@@ -895,6 +927,14 @@ bool NetInit(bool bSinglePlayer)
 			break;
 		NetClose();
 		gbSelectProvider = false;
+	}
+	LastWorldSave = SDL_GetTicks();
+	if (const std::vector<uint8_t> world = std::exchange(WorldToRestore, {}); !world.empty() && !ImportWorld(world)) {
+		// Leave now: playing would replace the saved state with an empty one.
+		LogError("The saved world is not valid ({} bytes)", world.size());
+		NetClose();
+		UiErrorOkDialog(PROJECT_NAME, _("Your saved world cannot be read. It is still on the server."), /*error=*/false);
+		return false;
 	}
 	xoshiro128plusplus gameGenerator(sgGameInitInfo.gameSeed);
 	gnTickDelay = 1000 / sgGameInitInfo.nTickRate;

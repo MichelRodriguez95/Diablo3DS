@@ -1137,6 +1137,7 @@ void RunGameLoop(interface_mode uMsg)
 	if (gbIsMultiplayer) {
 		pfile_write_hero(/*writeGameData=*/false);
 		sfile_write_stash();
+		SaveOnlineWorld();
 	}
 
 	PaletteFadeOut(8);

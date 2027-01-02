@@ -1104,6 +1104,15 @@ OptionEntryLanguageCode::OptionEntryLanguageCode()
 void OptionEntryLanguageCode::LoadFromIni(std::string_view category)
 {
 	ini->getUtf8Buf(category, key, szCode, sizeof(szCode));
+#ifdef __3DS__
+	// Only these two are complete in this version: games, guide and new menus.
+	if (std::string_view(szCode) != "en" && std::string_view(szCode) != "es") {
+		const std::vector<std::string> consoleLocales = GetLocales();
+		const bool spanish = !consoleLocales.empty() && consoleLocales.front().starts_with("es");
+		CopyUtf8(szCode, spanish ? "es" : "en", sizeof(szCode));
+	}
+	return;
+#endif
 	if (szCode[0] != '\0' && HasTranslation(szCode)) {
 		// User preferred language is available
 		return;
@@ -1159,6 +1168,11 @@ void OptionEntryLanguageCode::CheckLanguagesAreInitialized() const
 {
 	if (!languages.empty())
 		return;
+#ifdef __3DS__
+	languages.emplace_back("es", "Español");
+	languages.emplace_back("en", "English");
+	return;
+#endif
 	const bool haveExtraFonts = HaveExtraFonts();
 
 	// Add well-known supported languages

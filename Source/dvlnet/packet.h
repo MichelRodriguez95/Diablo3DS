@@ -36,6 +36,8 @@ enum packet_type : uint8_t {
 	PT_INFO_REPLY   = 0x22,
 	PT_ECHO_REQUEST = 0x31,
 	PT_ECHO_REPLY   = 0x32,
+	// Only between a console and a HellsGate server; never reaches the packet factory.
+	PT_WORLD        = 0x41,
 	// clang-format on
 };
 

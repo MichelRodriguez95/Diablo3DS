@@ -68,6 +68,17 @@ public:
 		return false;
 	}
 
+	/** @return Whether the server keeps the state of this game. */
+	virtual bool is_saved_world()
+	{
+		return false;
+	}
+
+	/** @brief Sends the state of the game to the server, little by little. */
+	virtual void save_world(buffer_t state)
+	{
+	}
+
 	virtual DvlNetLatencies get_latencies(uint8_t playerid)
 	{
 		return {};

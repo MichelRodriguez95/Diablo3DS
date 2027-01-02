@@ -24,11 +24,15 @@
 #include "controls/input.h"
 #include "controls/menu_controls.h"
 #include "engine/assets.hpp"
+#include "engine/load_cel.hpp"
+#include "engine/load_file.hpp"
 #include "engine/palette.h"
 #include "engine/point.hpp"
+#include "engine/render/clx_render.hpp"
 #include "engine/surface.hpp"
 #include "utils/log.hpp"
 #include "utils/sdl_compat.h"
+#include "utils/str_cat.hpp"
 #include "utils/ui_fwd.h"
 
 #ifdef __3DS__
@@ -67,6 +71,16 @@ constexpr int BackY = 220;
 // Palette made by the typesetting script: 16 inks x 8 paper tones, then two text ramps and the cover colors.
 constexpr uint8_t PanelRamp = 128;
 constexpr uint8_t SelectedRamp = 144;
+constexpr size_t FirstPictureColor = 160;
+constexpr size_t NumPictureColors = 96;
+
+// Pictures come from the player's own game files: the loading screens, 640x480.
+constexpr int PictureWidth = 640;
+constexpr int PictureHeight = 480;
+/** The part without the frame of the loading bar. */
+constexpr int PictureCrop = 400;
+constexpr int PictureRows = PictureCrop / 2;
+constexpr size_t MaxPictures = 16;
 
 uint32_t ReadLE32(const uint8_t *data)
 {
@@ -86,7 +100,7 @@ public:
 		if (!file_.ok())
 			return false;
 		std::array<uint8_t, 20> header;
-		if (!file_.read(header.data(), header.size()) || std::memcmp(header.data(), "MAN1", 4) != 0)
+		if (!file_.read(header.data(), header.size()) || (std::memcmp(header.data(), "MAN1", 4) != 0 && std::memcmp(header.data(), "MAN2", 4) != 0))
 			return false;
 		rows_ = static_cast<int>(ReadLE32(&header[4]));
 		const size_t numChunks = ReadLE16(&header[8]);
@@ -104,15 +118,18 @@ public:
 		for (size_t i = 0; i < numChapters; i++)
 			chapters_.push_back(static_cast<int>(ReadLE32(&table[i * 4])));
 		uint32_t offset = static_cast<uint32_t>(header.size() + colors_.size() + table.size()) + paperBytes + labelBytes;
+		paper_.resize(static_cast<size_t>(PaperWidth) * PaperHeight);
+		labels_.resize((numChapters + FixedLabels) * LabelWidth * LabelHeight);
+		if (!Inflate(paperBytes, paper_.data(), paper_.size()) || !Inflate(labelBytes, labels_.data(), labels_.size()))
+			return false;
+		if (header[3] == '2' && !ReadPictures(offset))
+			return false;
 		offsets_.push_back(offset);
 		for (size_t i = 0; i < numChunks; i++) {
 			offset += ReadLE32(&table[(numChapters + i) * 4]);
 			offsets_.push_back(offset);
 		}
-		paper_.resize(static_cast<size_t>(PaperWidth) * PaperHeight);
-		labels_.resize((numChapters + FixedLabels) * LabelWidth * LabelHeight);
-		if (!Inflate(paperBytes, paper_.data(), paper_.size()) || !Inflate(labelBytes, labels_.data(), labels_.size()))
-			return false;
+		LoadPictures();
 		for (Chunk &chunk : cache_) {
 			chunk.pixels.resize(ChunkBytes);
 			chunk.preview.resize(static_cast<size_t>(PreviewWidth) * PreviewChunkRows);
@@ -157,6 +174,195 @@ private:
 		std::vector<uint8_t> preview;
 	};
 
+	struct Picture {
+		int row;
+		int x;
+		/** First line of the part that is shown. */
+		int top;
+		std::string path;
+		std::vector<uint8_t> pixels;
+		std::array<uint8_t, 768> colors;
+	};
+
+	/** A group of similar colors, for MakePictureColors(). */
+	struct ColorBox {
+		size_t begin;
+		size_t end;
+		int channel;
+		uint32_t weight;
+	};
+
+	bool ReadPictures(uint32_t &offset)
+	{
+		std::array<uint8_t, 4> count;
+		if (!file_.read(count.data(), count.size()))
+			return false;
+		const size_t numPictures = ReadLE32(count.data());
+		if (numPictures > MaxPictures)
+			return false;
+		std::vector<uint8_t> table(numPictures * 32);
+		if (!table.empty() && !file_.read(table.data(), table.size()))
+			return false;
+		for (size_t i = 0; i < numPictures; i++) {
+			const uint8_t *entry = &table[i * 32];
+			const int row = static_cast<int>(ReadLE32(entry));
+			const int x = ReadLE16(entry + 4);
+			if (row < 0 || row + PictureRows > rows_ || x + PictureWidth > StripWidth || ReadLE16(entry + 6) != PictureRows || entry[29] != 0 || ReadLE16(entry + 30) > PictureHeight - PictureCrop)
+				return false;
+			pictures_.push_back({ row, x, ReadLE16(entry + 30), reinterpret_cast<const char *>(entry + 8), {}, {} });
+		}
+		offset += static_cast<uint32_t>(count.size() + table.size());
+		return true;
+	}
+
+	/** Reads the pictures that this copy of the game has. The strip has a note in the place of the others. */
+	void LoadPictures()
+	{
+		if (pictures_.empty())
+			return;
+		OwnedSurface canvas { PictureWidth, PictureHeight };
+		for (Picture &picture : pictures_) {
+			if (!LoadFileInMemWithStatus(StrCat(picture.path, ".pal").c_str(), picture.colors.data(), picture.colors.size()).has_value())
+				continue;
+			const std::expected<OwnedClxSpriteList, std::string> cel = LoadCelWithStatus(picture.path.c_str(), PictureWidth);
+			if (!cel.has_value())
+				continue;
+			const ClxSprite sprite = (*cel)[0];
+			if (sprite.width() != PictureWidth || sprite.height() != PictureHeight)
+				continue;
+			ClxDraw(canvas, { 0, PictureHeight - 1 }, sprite);
+			picture.pixels.resize(static_cast<size_t>(PictureWidth) * PictureCrop);
+			for (int y = 0; y < PictureCrop; y++)
+				std::memcpy(&picture.pixels[static_cast<size_t>(y) * PictureWidth], canvas.at(0, picture.top + y), PictureWidth);
+		}
+		MakePictureColors();
+
+		// The page has half the rows of the picture: each pixel is the average of two.
+		constexpr uint16_t Unknown = 0xFFFF;
+		std::vector<uint16_t> nearest(32768, Unknown);
+		for (Picture &picture : pictures_) {
+			if (picture.pixels.empty())
+				continue;
+			uint8_t *out = picture.pixels.data();
+			for (int y = 0; y < PictureCrop; y += 2) {
+				const uint8_t *in = &picture.pixels[static_cast<size_t>(y) * PictureWidth];
+				for (int x = 0; x < PictureWidth; x++, in++) {
+					const uint8_t *a = &picture.colors[*in * size_t { 3 }];
+					const uint8_t *b = &picture.colors[in[PictureWidth] * size_t { 3 }];
+					// Ordered dithering hides the steps between colors.
+					const int dither = ((x ^ (y / 2)) & 1) * 4 + (x & 1) * 2 - 3;
+					size_t key = 0;
+					for (int c = 0; c < 3; c++)
+						key = key << 5 | static_cast<size_t>(std::clamp((a[c] + b[c]) / 2 + dither, 0, 255) >> 3);
+					if (nearest[key] == Unknown)
+						nearest[key] = NearestPictureColor(key);
+					*out++ = static_cast<uint8_t>(nearest[key]);
+				}
+			}
+			picture.pixels.resize(static_cast<size_t>(PictureWidth) * PictureRows);
+			picture.pixels.shrink_to_fit();
+		}
+	}
+
+	/** Chooses the 96 colors that all the pictures share (median cut). */
+	void MakePictureColors()
+	{
+		std::vector<std::array<uint32_t, 4>> colors;
+		for (const Picture &picture : pictures_) {
+			std::array<uint32_t, 256> counts {};
+			for (const uint8_t pixel : picture.pixels)
+				counts[pixel]++;
+			for (size_t i = 0; i < 256; i++) {
+				if (counts[i] != 0)
+					colors.push_back({ picture.colors[i * 3], picture.colors[i * 3 + 1], picture.colors[i * 3 + 2], counts[i] });
+			}
+		}
+		if (colors.empty())
+			return;
+
+		const auto makeBox = [&colors](size_t begin, size_t end) {
+			ColorBox box { begin, end, 0, 0 };
+			uint32_t widest = 0;
+			for (int c = 0; c < 3; c++) {
+				uint32_t low = 255;
+				uint32_t high = 0;
+				for (size_t i = begin; i < end; i++) {
+					low = std::min(low, colors[i][c]);
+					high = std::max(high, colors[i][c]);
+				}
+				if (high - low > widest) {
+					widest = high - low;
+					box.channel = c;
+				}
+			}
+			uint32_t pixels = 0;
+			for (size_t i = begin; i < end; i++)
+				pixels += colors[i][3];
+			box.weight = static_cast<uint32_t>(static_cast<float>(widest) * std::sqrt(static_cast<float>(pixels)));
+			return box;
+		};
+		std::vector<ColorBox> boxes { makeBox(0, colors.size()) };
+		while (boxes.size() < NumPictureColors) {
+			const auto box = std::max_element(boxes.begin(), boxes.end(), [](const ColorBox &a, const ColorBox &b) { return a.weight < b.weight; });
+			if (box->weight == 0)
+				break;
+			const auto [begin, end, channel, weight] = *box;
+			const int by = channel;
+			std::sort(colors.begin() + static_cast<std::ptrdiff_t>(begin), colors.begin() + static_cast<std::ptrdiff_t>(end), [by](const auto &a, const auto &b) { return a[by] < b[by]; });
+			uint32_t total = 0;
+			for (size_t i = begin; i < end; i++)
+				total += colors[i][3];
+			size_t middle = begin + 1;
+			for (uint32_t sum = colors[begin][3]; middle < end - 1 && sum < total / 2; middle++)
+				sum += colors[middle][3];
+			*box = makeBox(begin, middle);
+			boxes.push_back(makeBox(middle, end));
+		}
+		for (size_t n = 0; n < boxes.size(); n++) {
+			for (int c = 0; c < 3; c++) {
+				uint32_t sum = 0;
+				uint32_t total = 0;
+				for (size_t i = boxes[n].begin; i < boxes[n].end; i++) {
+					sum += colors[i][c] * colors[i][3];
+					total += colors[i][3];
+				}
+				colors_[(FirstPictureColor + n) * 3 + c] = static_cast<uint8_t>(sum / total);
+			}
+		}
+		numPictureColors_ = boxes.size();
+	}
+
+	/** @param key Color with 5 bits per channel */
+	[[nodiscard]] uint16_t NearestPictureColor(size_t key) const
+	{
+		const std::array<int, 3> color { static_cast<int>(key >> 10 << 3 | 4), static_cast<int>((key >> 5 & 31) << 3 | 4), static_cast<int>((key & 31) << 3 | 4) };
+		size_t best = FirstPictureColor;
+		int bestDistance = 3 * 256 * 256;
+		for (size_t i = FirstPictureColor; i < FirstPictureColor + numPictureColors_; i++) {
+			int distance = 0;
+			for (size_t c = 0; c < 3; c++) {
+				const int difference = color[c] - colors_[i * 3 + c];
+				distance += difference * difference;
+			}
+			if (distance < bestDistance) {
+				bestDistance = distance;
+				best = i;
+			}
+		}
+		return static_cast<uint16_t>(best);
+	}
+
+	void DrawPictures(Chunk &chunk) const
+	{
+		const int top = chunk.index * ChunkRows;
+		for (const Picture &picture : pictures_) {
+			if (picture.pixels.empty())
+				continue;
+			for (int y = std::max(top, picture.row); y < std::min(top + ChunkRows, picture.row + PictureRows); y++)
+				std::memcpy(&chunk.pixels[static_cast<size_t>(y - top) * StripWidth + picture.x], &picture.pixels[static_cast<size_t>(y - picture.row) * PictureWidth], PictureWidth);
+		}
+	}
+
 	bool Inflate(uint32_t compressedSize, uint8_t *output, size_t size)
 	{
 		compressed_.resize(compressedSize);
@@ -185,6 +391,7 @@ private:
 			LogError("Manual: unreadable page {}", index);
 			std::fill(chunk.pixels.begin(), chunk.pixels.end(), uint8_t { 0 });
 		}
+		DrawPictures(chunk);
 		MakePreview(chunk);
 		return chunk;
 	}
@@ -499,6 +706,8 @@ private:
 	int rows_ = 0;
 	std::array<uint8_t, 768> colors_ {};
 	std::vector<int> chapters_;
+	std::vector<Picture> pictures_;
+	size_t numPictureColors_ = 0;
 	std::vector<uint32_t> offsets_;
 	std::vector<uint8_t> paper_;
 	std::vector<uint8_t> labels_;

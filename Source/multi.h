@@ -69,6 +69,10 @@ void ProcessGameMessagePackets();
 void multi_send_zero_packet(uint8_t pnum, _cmd_id bCmd, const std::byte *data, size_t size);
 void NetClose();
 bool NetInit(bool bSinglePlayer);
+/** @brief The next game starts with the dungeon and the quests as they were in this state. */
+void RestoreWorldOnStart(std::vector<uint8_t> world);
+/** @brief Sends the state of the world to the online server, if it is one that the server keeps. */
+void SaveOnlineWorld();
 void recv_plrinfo(Player &player, const TCmdPlrInfoHdr &header, bool recv);
 
 } // namespace devilution

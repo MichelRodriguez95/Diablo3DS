@@ -19,6 +19,7 @@
 #endif
 
 #include <ankerl/unordered_dense.h>
+#include <zlib.h>
 
 #if !defined(UNPACKED_MPQS) || !defined(UNPACKED_SAVES) || !defined(NONET)
 #define USE_PKWARE
@@ -2803,6 +2804,175 @@ void DeltaExportData(uint8_t pnum)
 
 	std::byte src[1] = { static_cast<std::byte>(0) };
 	multi_send_zero_packet(pnum, CMD_DLEVEL_END, src, 1);
+}
+
+namespace {
+
+/** "HGW1", size of the rest before compressing, and the rest compressed with zlib. */
+constexpr std::string_view WorldMagic = "HGW1";
+constexpr uint8_t WorldLayout = 1;
+constexpr size_t MaxWorldSize = 2 * 1024 * 1024;
+/** Golems belong to players who will no longer be in the same place. */
+constexpr size_t NumGolems = MAX_PLRS;
+
+void AppendLE(std::vector<uint8_t> &out, uint32_t value, int bytes)
+{
+	for (int i = 0; i < bytes; i++)
+		out.push_back(static_cast<uint8_t>(value >> (i * 8)));
+}
+
+struct WorldReader {
+	const uint8_t *position;
+	const uint8_t *end;
+	bool valid = true;
+
+	uint32_t Read(int bytes)
+	{
+		if (end - position < bytes) {
+			valid = false;
+			return 0;
+		}
+		uint32_t value = 0;
+		for (int i = 0; i < bytes; i++)
+			value |= static_cast<uint32_t>(*position++) << (i * 8);
+		return value;
+	}
+};
+
+bool ReadWorld(WorldReader &reader)
+{
+	if (reader.Read(1) != WorldLayout || reader.Read(2) != sizeof(TCmdPItem) || reader.Read(2) != sizeof(DMonsterStr))
+		return false;
+	const uint32_t numLevels = reader.Read(1);
+	for (uint32_t n = 0; n < numLevels; n++) {
+		const auto levelId = static_cast<uint8_t>(reader.Read(1));
+		const uint32_t size = reader.Read(4);
+		if (!reader.valid || levelId > MaxMultiplayerLevels || size > static_cast<size_t>(reader.end - reader.position))
+			return false;
+		DLevel &level = GetDeltaLevel(levelId);
+		const auto *src = reinterpret_cast<const std::byte *>(reader.position);
+		const std::byte *end = src + size;
+		src = DeltaImportItem(src, end, level.item);
+		src = DeltaImportObjects(src, end, level.object);
+		src = DeltaImportMonster(src, end, level.monster);
+		if (src != end)
+			return false;
+		reader.position += size;
+		const uint32_t numSpawned = reader.Read(2);
+		for (uint32_t i = 0; i < numSpawned; i++) {
+			const size_t monsterId = reader.Read(2);
+			DSpawnedMonster spawned {};
+			spawned.typeIndex = reader.Read(2);
+			spawned.seed = reader.Read(4);
+			if (!reader.valid || monsterId < NumGolems || monsterId >= MaxMonsters || level.monster[monsterId].position.x == 0xFF)
+				return false;
+			level.spawnedMonsters[monsterId] = spawned;
+		}
+	}
+	if (reader.Read(1) != (UseMultiplayerQuests() ? 1U : 0U))
+		return false;
+	int q = 0;
+	for (int qidx = 0; qidx < MAXQUESTS; qidx++) {
+		if (QuestsData[qidx].isSinglePlayerOnly && UseMultiplayerQuests())
+			continue;
+		MultiQuests &quest = sgJunk.quests[q++];
+		quest.qstate = static_cast<quest_state>(reader.Read(1));
+		quest.qlog = static_cast<uint8_t>(reader.Read(1));
+		quest.qvar1 = static_cast<uint8_t>(reader.Read(1));
+		quest.qvar2 = static_cast<uint8_t>(reader.Read(1));
+		quest.qmsg = Swap16LE(static_cast<int16_t>(reader.Read(2)));
+		if (!IsQuestDeltaValid(static_cast<quest_id>(qidx), quest))
+			quest.qstate = QUEST_INVALID;
+	}
+	return reader.valid && reader.position == reader.end;
+}
+
+} // namespace
+
+std::vector<uint8_t> ExportWorld()
+{
+	// The state of the current level is only written down when leaving it.
+	// Not the level of the player, which may already be another one while changing level.
+	if (leveltype != DTYPE_TOWN)
+		DeltaLeaveSync(setlevel ? GetLevelForMultiplayer(static_cast<uint8_t>(setlvlnum), true) : GetLevelForMultiplayer(currlevel, false));
+
+	std::vector<uint8_t> raw;
+	AppendLE(raw, WorldLayout, 1);
+	AppendLE(raw, sizeof(TCmdPItem), 2);
+	AppendLE(raw, sizeof(DMonsterStr), 2);
+	AppendLE(raw, static_cast<uint32_t>(DeltaLevels.size()), 1);
+	const std::unique_ptr<std::byte[]> buffer { new std::byte[sizeof(sgRecvBuf)] };
+	const std::unique_ptr<DMonsterStr[]> monsters { new DMonsterStr[MaxMonsters] };
+	for (const auto &[levelId, level] : DeltaLevels) {
+		memcpy(monsters.get(), level.monster, sizeof(level.monster));
+		memset(monsters.get(), 0xFF, NumGolems * sizeof(DMonsterStr));
+		for (size_t i = NumGolems; i < MaxMonsters; i++) {
+			// The experience belongs to whoever hits it from now on.
+			if (monsters[i].position.x != 0xFF)
+				monsters[i].mWhoHit = 0;
+		}
+		std::byte *end = DeltaExportItem(buffer.get(), level.item);
+		end = DeltaExportObject(end, level.object);
+		end = DeltaExportMonster(end, monsters.get());
+		const auto *begin = reinterpret_cast<const uint8_t *>(buffer.get());
+		const auto size = static_cast<size_t>(end - buffer.get());
+		AppendLE(raw, levelId, 1);
+		AppendLE(raw, static_cast<uint32_t>(size), 4);
+		raw.insert(raw.end(), begin, begin + size);
+
+		const auto isKept = [&level](size_t id) { return id >= NumGolems && level.monster[id].position.x != 0xFF; };
+		uint32_t numSpawned = 0;
+		for (const auto &[id, spawned] : level.spawnedMonsters)
+			numSpawned += isKept(id) ? 1 : 0;
+		AppendLE(raw, numSpawned, 2);
+		for (const auto &[id, spawned] : level.spawnedMonsters) {
+			if (!isKept(id))
+				continue;
+			AppendLE(raw, static_cast<uint32_t>(id), 2);
+			AppendLE(raw, static_cast<uint32_t>(spawned.typeIndex), 2);
+			AppendLE(raw, spawned.seed, 4);
+		}
+	}
+	AppendLE(raw, UseMultiplayerQuests() ? 1 : 0, 1);
+	for (const Quest &quest : Quests) {
+		if (QuestsData[quest._qidx].isSinglePlayerOnly && UseMultiplayerQuests())
+			continue;
+		AppendLE(raw, quest._qactive, 1);
+		AppendLE(raw, quest._qlog ? 1 : 0, 1);
+		AppendLE(raw, quest._qvar1, 1);
+		AppendLE(raw, quest._qvar2, 1);
+		AppendLE(raw, static_cast<uint16_t>(quest._qmsg), 2);
+	}
+
+	std::vector<uint8_t> world(WorldMagic.begin(), WorldMagic.end());
+	AppendLE(world, static_cast<uint32_t>(raw.size()), 4);
+	const size_t header = world.size();
+	uLongf size = compressBound(static_cast<uLong>(raw.size()));
+	world.resize(header + size);
+	if (compress2(&world[header], &size, raw.data(), static_cast<uLong>(raw.size()), 6) != Z_OK)
+		return {};
+	world.resize(header + size);
+	return world;
+}
+
+bool ImportWorld(const std::vector<uint8_t> &world)
+{
+	WorldReader header { world.data(), world.data() + world.size() };
+	for (const char c : WorldMagic) {
+		if (header.Read(1) != static_cast<uint8_t>(c))
+			return false;
+	}
+	uLongf size = header.Read(4);
+	if (!header.valid || size == 0 || size > MaxWorldSize)
+		return false;
+	std::vector<uint8_t> raw(size);
+	if (uncompress(raw.data(), &size, header.position, static_cast<uLong>(header.end - header.position)) != Z_OK || size != raw.size())
+		return false;
+	WorldReader reader { raw.data(), raw.data() + raw.size() };
+	if (ReadWorld(reader))
+		return true;
+	delta_init();
+	return false;
 }
 
 void delta_init()

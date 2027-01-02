@@ -6,6 +6,10 @@ if(NOT DEFINED DEVILUTIONX_ASSETS_OUTPUT_DIRECTORY)
 endif()
 
 set(devilutionx_langs be bg cs da de el es et fi fr he hr hu it ja ko lt pl pt_BR ro ru uk sv tr zh_CN zh_TW)
+if(NINTENDO_3DS)
+  # English is built in.
+  set(devilutionx_langs es)
+endif()
 if(USE_GETTEXT_FROM_VCPKG)
   # vcpkg doesn't add its own tools directory to the search path
   list(APPEND Gettext_ROOT ${CMAKE_CURRENT_BINARY_DIR}/vcpkg_installed/${VCPKG_TARGET_TRIPLET}/tools/gettext/bin)
@@ -261,8 +265,10 @@ if(NINTENDO_3DS)
     data/ctr_mana_bar.pal8
     data/ctr_experience_bar.pal8
     data/ctr_loading.pal8
-    data/ctr_logo.pal8)
-  # Optional: without them the game builds and runs the same, only without "Manuals" in Extras.
+    data/ctr_logo.pal8
+    data/guide.man
+    data/guide_en.man)
+  # Optional: without them the game builds and runs the same, only with the guide in "Manuals".
   foreach(manual data/manual_diablo.man data/manual_hellfire.man)
     if(EXISTS "${PROJECT_SOURCE_DIR}/assets/${manual}")
       list(APPEND devilutionx_assets ${manual})

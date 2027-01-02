@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #include "dvlnet/leaveinfo.hpp"
 #include "engine/point.hpp"
@@ -724,6 +725,10 @@ void msg_send_drop_pkt(uint8_t pnum, leaveinfo_t reason);
 bool msg_wait_resync();
 void run_delta_info();
 void DeltaExportData(uint8_t pnum);
+/** @return The state of the dungeon and the quests, to go on with this game another day. */
+std::vector<uint8_t> ExportWorld();
+/** @return Whether the state was valid. If not, nothing of it stays. */
+bool ImportWorld(const std::vector<uint8_t> &world);
 void DeltaSyncJunk();
 void delta_init();
 void DeltaClearLevel(uint8_t level);

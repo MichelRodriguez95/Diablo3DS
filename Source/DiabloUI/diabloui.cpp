@@ -1219,6 +1219,23 @@ void Render(const UiList &uiList)
 {
 	const Surface &out = Surface(DiabloUiSurface());
 
+#ifdef __3DS__
+	// All the lines of a menu share the size that the longest one needs.
+	UiFlags listFlags = uiList.GetFlags();
+	int listSpacing = uiList.GetSpacing();
+	if (!uiList.m_vecItems.empty()) {
+		const SDL_Rect firstRect = uiList.itemRect(0);
+		const int screenWidth = firstRect.y >= 240 ? 320 : 400;
+		const int selectorWidth = (GetListSelectorSprites(firstRect.h)[0].width() * 640 + screenWidth - 1) / screenWidth + 8;
+		const CtrTextScale scale = firstRect.y >= 240 ? CtrTextScale::BottomScreen : CtrTextScale::TopScreen;
+		for (std::size_t i = 0; i < uiList.m_vecItems.size(); ++i) {
+			const UiListItem &item = *uiList.GetItem(i);
+			if (!item.columns)
+				FitCtrUiText(item.m_text.str(), firstRect.w - 2 * selectorWidth, scale, listFlags, listSpacing);
+		}
+	}
+#endif
+
 	for (std::size_t i = listOffset; i < uiList.m_vecItems.size() && (i - listOffset) < ListViewportSize; ++i) {
 		const SDL_Rect rect = uiList.itemRect(static_cast<int>(i - listOffset));
 		const UiListItem &item = *uiList.GetItem(i);
@@ -1256,9 +1273,11 @@ void Render(const UiList &uiList)
 		}
 #endif
 		std::string_view text = item.m_text.str();
-		int spacing = uiList.GetSpacing();
 #ifdef __3DS__
-		FitCtrUiText(text, rectangle.size.width, textScale, uiFlags, spacing);
+		uiFlags = listFlags | item.uiFlags;
+		const int spacing = listSpacing;
+#else
+		const int spacing = uiList.GetSpacing();
 #endif
 		const GameFontTables fontSize = GetFontSizeFromUiFlags(uiFlags);
 		while (GetLineWidth(text, fontSize, spacing, nullptr, textScale) > rectangle.size.width) {

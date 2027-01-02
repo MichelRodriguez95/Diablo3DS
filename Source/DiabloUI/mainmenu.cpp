@@ -80,7 +80,7 @@ void MainmenuLoad(const char *name)
 	const int totalMenuHeight = static_cast<int>(vecMenuItems.size()) * itemHeight;
 	// Vertically center the menu items across the bottom screen (y = 240..479).
 	const int menuY = 240 + (240 - totalMenuHeight) / 2;
-	const int menuWidth = 510;
+	const int menuWidth = 600;
 	const int menuX = uiPosition.x + (GetUIRectangle().size.width - menuWidth) / 2;
 
 	vecMainMenuDialog.push_back(std::make_unique<UiList>(vecMenuItems, vecMenuItems.size(), menuX, menuY, menuWidth, itemHeight, UiFlags::FontSize24 | UiFlags::ColorUiGold | UiFlags::AlignCenter, 4));

@@ -115,7 +115,8 @@ int tcp_client::join(std::string_view addrstr)
 int tcp_client::JoinConnected()
 {
 	passwordRequired = false;
-	connectionLost = false;
+	connectionLost = disconnected = false;
+	sendQueue.clear();
 	constexpr int MsSleep = 10;
 #ifdef __3DS__
 	constexpr int NoSleep = 1500;
@@ -198,6 +199,7 @@ std::expected<void, PacketError> tcp_client::poll()
 void tcp_client::HandleReceive(const asio::error_code &error, size_t bytesRead)
 {
 	if (error) {
+		disconnected = true;
 		connectionLost = plr_self != PLR_BROADCAST && error != asio::error::operation_aborted;
 		const PacketError packetError = IoHandlerError(error.message());
 		RaiseIoHandlerError(packetError);
@@ -209,7 +211,18 @@ void tcp_client::HandleReceive(const asio::error_code &error, size_t bytesRead)
 		return;
 	}
 	recv_buffer.resize(bytesRead);
-	recv_queue.Write(std::move(recv_buffer));
+	if (tls != nullptr) {
+		buffer_t plain;
+		if (!tls->Receive(recv_buffer, plain)) {
+			disconnected = true;
+			connectionLost = plr_self != PLR_BROADCAST;
+			RaiseIoHandlerError(PacketError(StrCat("TLS error ", tls->LastError())));
+			return;
+		}
+		recv_buffer = std::move(plain);
+	}
+	if (!recv_buffer.empty())
+		recv_queue.Write(std::move(recv_buffer));
 	recv_buffer.resize(frame_queue::max_frame_size);
 	while (true) {
 		std::expected<bool, PacketError> ready = recv_queue.PacketReady();
@@ -223,8 +236,13 @@ void tcp_client::HandleReceive(const asio::error_code &error, size_t bytesRead)
 			HandleTcpErrorCode();
 			return;
 		}
+		std::expected<buffer_t, PacketError> received = recv_queue.ReadPacket();
+		if (received.has_value() && !received->empty() && received->front() == PT_WORLD) {
+			HandleServerPacket(*received);
+			continue;
+		}
 		std::expected<void, PacketError> result
-		    = recv_queue.ReadPacket()
+		    = std::move(received)
 		          .and_then([this](buffer_t &&pktData) { return pktfty->make_packet(pktData); })
 		          .and_then([this](std::unique_ptr<packet> &&pkt) { return RecvLocal(*pkt); });
 		if (!result.has_value()) {
@@ -237,6 +255,10 @@ void tcp_client::HandleReceive(const asio::error_code &error, size_t bytesRead)
 
 void tcp_client::StartReceive()
 {
+	if (tls != nullptr && tls->IsClosed()) {
+		HandleReceive(asio::error::eof, 0);
+		return;
+	}
 	sock.async_receive(
 	    asio::buffer(recv_buffer),
 	    std::bind(&tcp_client::HandleReceive, this, std::placeholders::_1, std::placeholders::_2));
@@ -271,15 +293,43 @@ void tcp_client::HandleTcpErrorCode()
 
 std::expected<void, PacketError> tcp_client::send(packet &pkt)
 {
-	std::expected<buffer_t, PacketError> frame = frame_queue::MakeFrame(pkt.Data());
+	return SendRaw(pkt.Data());
+}
+
+std::expected<void, PacketError> tcp_client::SendRaw(const buffer_t &data)
+{
+	std::expected<buffer_t, PacketError> frame = frame_queue::MakeFrame(data);
 	if (!frame.has_value())
 		return std::unexpected(frame.error());
-	std::unique_ptr<buffer_t> framePtr = std::make_unique<buffer_t>(*frame);
-	const asio::mutable_buffer buf = asio::buffer(*framePtr);
-	asio::async_write(sock, buf, [this, frame = std::move(framePtr)](const asio::error_code &error, size_t bytesSent) {
-		HandleSend(error, bytesSent);
-	});
+	if (tls != nullptr)
+		*frame = tls->Encrypt(*frame);
+	sendQueue.push_back(std::move(*frame));
+	if (sendQueue.size() == 1)
+		WriteNext();
 	return {};
+}
+
+void tcp_client::WriteNext()
+{
+	asio::async_write(sock, asio::buffer(sendQueue.front()), [this](const asio::error_code &error, size_t bytesSent) {
+		HandleSend(error, bytesSent);
+		if (error) {
+			sendQueue.clear();
+			return;
+		}
+		sendQueue.pop_front();
+		if (!sendQueue.empty())
+			WriteNext();
+	});
+}
+
+void tcp_client::FlushSends(uint32_t milliseconds)
+{
+	const uint32_t started = SDL_GetTicks();
+	while (!sendQueue.empty() && !disconnected && SDL_GetTicks() - started < milliseconds) {
+		process_network_packets();
+		SDL_Delay(5);
+	}
 }
 
 void tcp_client::DisconnectNet(plr_t plr)
@@ -292,6 +342,7 @@ bool tcp_client::SNetLeaveGame(net::leaveinfo_t type)
 {
 	auto ret = base::SNetLeaveGame(type);
 	process_network_packets();
+	FlushSends(500);
 	if (local_server != nullptr)
 		local_server->Close();
 	sock.close();

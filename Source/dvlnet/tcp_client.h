@@ -1,5 +1,6 @@
 #pragma once
 
+#include <deque>
 #include <memory>
 #include <utility>
 #include <string>
@@ -14,6 +15,7 @@
 #include "dvlnet/frame_queue.h"
 #include "dvlnet/packet.h"
 #include "dvlnet/tcp_server.h"
+#include "dvlnet/tls_session.h"
 
 namespace devilution::net {
 
@@ -40,8 +42,18 @@ protected:
 	/** @brief Asks for a place in the game on the other side of a connected socket. */
 	int JoinConnected();
 
+	/** @brief Sends a packet that is not for the other players. */
+	std::expected<void, PacketError> SendRaw(const buffer_t &data);
+	/** @brief Receives the answers of the server to those packets. */
+	virtual void HandleServerPacket(const buffer_t &data) { }
+	/** @brief Keeps sending until nothing is left, the connection is cut or the time runs out. */
+	void FlushSends(uint32_t milliseconds);
+	bool IsDisconnected() const { return disconnected; }
+
 	asio::io_context ioc;
 	asio::ip::tcp::socket sock = asio::ip::tcp::socket(ioc);
+	/** Null if the connection is not encrypted. */
+	std::unique_ptr<TlsSession> tls;
 
 private:
 	bool passwordRequired = false;
@@ -53,9 +65,13 @@ private:
 
 	std::optional<PacketError> ioHandlerResult;
 	bool connectionLost = false;
+	bool disconnected = false;
+	/** Frames go out one at a time: simultaneous writes could get mixed when the socket only takes a part. */
+	std::deque<buffer_t> sendQueue;
 
 	void HandleReceive(const asio::error_code &error, size_t bytesRead);
 	void StartReceive();
+	void WriteNext();
 	void HandleSend(const asio::error_code &error, size_t bytesSent);
 	void HandleTcpErrorCode();
 
