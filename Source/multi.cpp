@@ -329,8 +329,22 @@ void CheckDropPlayer()
 	}
 }
 
+/** When the connection is cut, says so and goes on without the other players. */
+void CheckConnectionLost()
+{
+	if (!gbIsMultiplayer || MyPlayer == nullptr || !DvlNet_TakeConnectionLost())
+		return;
+	LogInfo("The connection with the {} game was lost", ConnectionNames[provider]);
+	for (uint8_t i = 0; i < Players.size(); i++) {
+		if (i != MyPlayerId && (player_state[i] & PS_CONNECTED) != 0)
+			SNetDropPlayer(i, leaveinfo_t::LEAVE_DROP);
+	}
+	EventPlrMsg(_("The connection with the room was lost. You are now playing alone. To return, leave the game and join again."), UiFlags::ColorRed);
+}
+
 void BeginTimeout()
 {
+	CheckConnectionLost();
 	if (!sgbTimeout) {
 		return;
 	}
@@ -341,11 +355,13 @@ void BeginTimeout()
 #endif
 
 	uint32_t nTicks = SDL_GetTicks() - sglTimeoutStart;
-	if (nTicks > 20000) {
+	// Over the Internet, or with a poor Wi-Fi, short cuts are normal: wait longer.
+	const uint32_t dropTime = provider == SELCONN_ONLINE ? 20000 : 10000;
+	if (nTicks > 2 * dropTime) {
 		gbRunGame = false;
 		return;
 	}
-	if (nTicks < 10000) {
+	if (nTicks < dropTime) {
 		return;
 	}
 
@@ -711,6 +727,7 @@ bool multi_handle_delta()
 	}
 
 	sgbTimeout = false;
+	CheckConnectionLost();
 	if (received) {
 		if (!shareNextHighPriorityMessage) {
 			// If there are any high priority messages pending,

@@ -250,6 +250,25 @@ void LoadCtrLoadingDemon()
 	ScaleCtrArt(*CtrLoadingDemon, original, MakeSdlRect(TitleArtX, 0, TitleArtWidth, 400), CtrLoadingDemonPalette.data(), CtrLoadingDemonPalette.data());
 }
 
+/**
+ * @brief Covers the empty bar drawn in the original pictures, as the bar is on the bottom screen.
+ *
+ * Mirrors what is above and below it, mixed so that no seam shows. Only the copy in memory changes.
+ */
+void HideCtrPictureBar(const Surface &picture, int left)
+{
+	constexpr int Height = 32;
+	const int top = BarPos[progress_id][1] - 5;
+	uint32_t noise = 1;
+	for (int y = 0; y < Height; y++) {
+		for (int x = left + 48; x < left + 592; x++) {
+			noise = noise * 1103515245 + 12345;
+			const bool fromBelow = static_cast<int>((noise >> 16) % Height) < y;
+			*picture.at(x, top + y) = *picture.at(x, fromBelow ? top + 2 * Height - 1 - y : top - 1 - y);
+		}
+	}
+}
+
 /** The whole picture on the top screen; the demon and the loading bar on the bottom one. */
 void DrawCtrCutsceneBackground(const Surface &out, const std::array<SDL_Color, 256> &palette)
 {
@@ -261,6 +280,7 @@ void DrawCtrCutsceneBackground(const Surface &out, const std::array<SDL_Color, 2
 		RenderClxSprite(picture, sprite, { (800 - sprite.width()) / 2, 0 });
 	}
 	ClxDraw(picture, { 80, 480 - 1 }, (*sgpBackCel)[0]);
+	HideCtrPictureBar(picture, 80);
 	OwnedSurface top(400, 240);
 	ScaleCtrArt(top, picture, MakeSdlRect(0, 0, 800, 480), palette.data(), palette.data());
 	out.ScaleBlitFromPreservingDownscale(top, MakeSdlRect(0, 0, 400, 240), MakeSdlRect(0, 0, 640, 240));
@@ -314,16 +334,10 @@ void DrawCutsceneForeground()
 	const Rectangle &uiRectangle = GetUIRectangle();
 	const Surface &out = GlobalBackBuffer();
 #ifdef __3DS__
-	// The bar inside the picture, and the one on the bottom screen.
-	SDL_Rect bars[] = {
-		MakeSdlRect((80 + BarPos[progress_id][0]) * 4 / 5, BarPos[progress_id][1] / 2, static_cast<int>(sgdwProgress) * 4 / 5, 11),
-		MakeSdlRect(CtrBarFrame.x + 6, CtrBarFrame.y + 3, static_cast<int>(sgdwProgress) * (CtrBarFrame.w - 12) / static_cast<int>(MaxProgress), CtrBarFrame.h - 6),
-	};
-	for (SDL_Rect &bar : bars) {
-		SDL_FillSurfaceRect(out.surface, &bar, BarColor[progress_id]);
-		if (DiabloUiSurface() == PalSurface)
-			BltFast(&bar, &bar);
-	}
+	SDL_Rect bar = MakeSdlRect(CtrBarFrame.x + 6, CtrBarFrame.y + 3, static_cast<int>(sgdwProgress) * (CtrBarFrame.w - 12) / static_cast<int>(MaxProgress), CtrBarFrame.h - 6);
+	SDL_FillSurfaceRect(out.surface, &bar, BarColor[progress_id]);
+	if (DiabloUiSurface() == PalSurface)
+		BltFast(&bar, &bar);
 	RenderPresent();
 	return;
 #endif

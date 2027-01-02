@@ -62,6 +62,12 @@ public:
 		return std::vector<GameInfo>();
 	}
 
+	/** @return Whether the connection with the game was cut. True only once for each cut. */
+	virtual bool take_connection_lost()
+	{
+		return false;
+	}
+
 	virtual DvlNetLatencies get_latencies(uint8_t playerid)
 	{
 		return {};

@@ -151,5 +151,7 @@ void DvlNet_ClearPassword();
 bool DvlNet_IsPublicGame();
 void DvlNet_SetGamePrivacy(bool isPublic);
 DvlNetLatencies DvlNet_GetLatencies(uint8_t playerId);
+/** @return Whether the connection with the game was cut. True only once for each cut. */
+bool DvlNet_TakeConnectionLost();
 
 } // namespace devilution

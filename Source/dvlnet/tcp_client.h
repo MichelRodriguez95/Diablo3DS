@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <utility>
 #include <string>
 
 #include <asio/ts/buffer.hpp>
@@ -34,6 +35,7 @@ public:
 
 protected:
 	bool IsGameHost() override;
+	bool take_connection_lost() override { return std::exchange(connectionLost, false); }
 
 	/** @brief Asks for a place in the game on the other side of a connected socket. */
 	int JoinConnected();
@@ -50,6 +52,7 @@ private:
 	std::unique_ptr<tcp_server> local_server; // must be declared *after* ioc
 
 	std::optional<PacketError> ioHandlerResult;
+	bool connectionLost = false;
 
 	void HandleReceive(const asio::error_code &error, size_t bytesRead);
 	void StartReceive();

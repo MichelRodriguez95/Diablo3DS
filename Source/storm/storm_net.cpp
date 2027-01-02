@@ -301,4 +301,12 @@ DvlNetLatencies DvlNet_GetLatencies(uint8_t playerId)
 	return dvlnet_inst->get_latencies(playerId);
 }
 
+bool DvlNet_TakeConnectionLost()
+{
+#ifndef NONET
+	std::lock_guard<SdlMutex> lg(storm_net_mutex);
+#endif
+	return dvlnet_inst != nullptr && dvlnet_inst->take_connection_lost();
+}
+
 } // namespace devilution

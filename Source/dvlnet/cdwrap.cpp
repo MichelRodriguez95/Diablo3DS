@@ -140,4 +140,9 @@ DvlNetLatencies cdwrap::get_latencies(uint8_t playerid)
 	return dvlnet_wrap->get_latencies(playerid);
 }
 
+bool cdwrap::take_connection_lost()
+{
+	return dvlnet_wrap->take_connection_lost();
+}
+
 } // namespace devilution::net

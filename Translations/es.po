@@ -13600,3 +13600,6 @@ msgstr "No hay héroes de un jugador para copiar."
 #: Diablo3DS
 msgid "The copy keeps its level, items and spells. From then on, each hero goes its own way."
 msgstr "La copia conserva nivel, objetos y hechizos. Desde ahí, cada héroe avanza por su lado."
+
+msgid "The connection with the room was lost. You are now playing alone. To return, leave the game and join again."
+msgstr "Se ha perdido la conexión con la sala. Ahora juegas solo. Para volver, sal de la partida y entra otra vez."

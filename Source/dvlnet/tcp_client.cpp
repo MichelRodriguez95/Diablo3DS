@@ -17,6 +17,7 @@
 
 #include <asio/connect.hpp>
 #ifdef __3DS__
+#include "platform/ctr/connect.hpp"
 #include "platform/ctr/network_progress.hpp"
 #endif
 
@@ -80,39 +81,25 @@ int tcp_client::join(std::string_view addrstr)
 	}
 
 #ifdef __3DS__
-	// Avoid the system's long blocking connect timeout. Keep drawing while
-	// ASIO completes or the explicit deadline expires.
-	bool connected = false;
-	asio::async_connect(sock, range, [&](const asio::error_code &error, const asio::ip::tcp::endpoint &) {
-		errorCode = error;
-		connected = true;
-	});
-	const uint32_t started = SDL_GetTicks();
-	while (!connected && SDL_GetTicks() - started < 15000) {
-		ioc.restart();
-		ioc.poll();
-		CtrPumpNetworkProgress();
-		SDL_Delay(5);
-	}
-	if (!connected) {
-		asio::error_code ignored;
-		sock.cancel(ignored);
-		sock.close(ignored);
-		// Drain cancellation before stack-owned callback references expire.
-		ioc.restart();
-		while (!connected) { ioc.poll_one(); SDL_Delay(1); }
-		errorCode = asio::error::timed_out;
-	} else if (errorCode && SDL_GetTicks() - started < 2000) {
-		// The system's non-blocking connect can fail at once where a plain one works.
-		for (const auto &entry : range) {
-			asio::error_code ignored;
-			sock.close(ignored);
-			sock.open(entry.endpoint().protocol(), errorCode);
-			if (!errorCode)
-				sock.connect(entry.endpoint(), errorCode);
-			if (!errorCode)
-				break;
+	// Keep drawing while it connects, or until the deadline.
+	for (const auto &entry : range) {
+		const uint32_t started = SDL_GetTicks();
+		CtrConnector connector(sock, entry.endpoint(), started);
+		bool finished = false;
+		while (!finished && SDL_GetTicks() - started < 20000) {
+			finished = connector.Poll(SDL_GetTicks(), errorCode);
+			CtrPumpNetworkProgress();
+			if (!finished)
+				SDL_Delay(5);
 		}
+		if (!finished)
+			errorCode = asio::error::timed_out;
+		if (!errorCode)
+			break;
+	}
+	if (errorCode) {
+		asio::error_code ignored;
+		sock.close(ignored);
 	}
 #else
 	asio::connect(sock, range, errorCode);
@@ -128,6 +115,7 @@ int tcp_client::join(std::string_view addrstr)
 int tcp_client::JoinConnected()
 {
 	passwordRequired = false;
+	connectionLost = false;
 	constexpr int MsSleep = 10;
 #ifdef __3DS__
 	constexpr int NoSleep = 1500;
@@ -210,6 +198,7 @@ std::expected<void, PacketError> tcp_client::poll()
 void tcp_client::HandleReceive(const asio::error_code &error, size_t bytesRead)
 {
 	if (error) {
+		connectionLost = plr_self != PLR_BROADCAST && error != asio::error::operation_aborted;
 		const PacketError packetError = IoHandlerError(error.message());
 		RaiseIoHandlerError(packetError);
 		return;

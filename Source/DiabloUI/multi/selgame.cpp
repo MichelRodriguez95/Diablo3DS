@@ -412,7 +412,7 @@ void UiInitGameSelectionList(std::string_view search)
 			SearchRooms(0);
 		} else if (itemValue == ItemLeaveRooms) {
 			selgame_GameSelection_Esc();
-		} else {
+		} else if (itemValue >= 0) {
 			selgame_GameSelection_Select(itemValue);
 		}
 	};
@@ -430,6 +430,9 @@ void UiInitGameSelectionList(std::string_view search)
 	if (HighlightedItem >= vecSelGameDlgItems.size()) {
 		HighlightedItem = vecSelGameDlgItems.size() - 1;
 	}
+	// Never start on a line that only informs, such as "Loading...": there is no game behind it.
+	while (HasAnyOf(vecSelGameDlgItems[HighlightedItem]->uiFlags, UiFlags::ElementDisabled) && HighlightedItem + 1 < vecSelGameDlgItems.size())
+		HighlightedItem++;
 
 	UiInitList(selgame_GameSelection_Focus, selectFn, selgame_GameSelection_Esc, vecSelGameDialog, true, nullptr, nullptr, HighlightedItem);
 }
@@ -486,6 +489,10 @@ void selgame_GameSelection_Focus(size_t value)
 		}
 		break;
 	default:
+		if (item.m_value < 3 || static_cast<size_t>(item.m_value - 3) >= Gamelist.size()) {
+			selgame_Description[0] = '\0';
+			break;
+		}
 		const GameInfo &gameInfo = Gamelist[item.m_value - 3];
 		std::string infoString = std::string(gameInfo.isLocked ? _("This room has a password.") : _("Join the public game already in progress."));
 		infoString.append("\n\n");
@@ -1158,6 +1165,9 @@ void RefreshGameList()
 		const int gameIndex = vecSelGameDlgItems[HighlightedItem]->m_value - 3;
 		const std::string gameSearch = gameIndex >= 0 ? GameKey(Gamelist[gameIndex]) : std::string {};
 		std::vector<GameInfo> gamelist = DvlNet_GetGamelist();
+		// Go to the first room as soon as there is one, instead of staying on "Back".
+		if (provider == SELCONN_ONLINE && Gamelist.empty() && !gamelist.empty())
+			HighlightedItem = 0;
 		Gamelist.clear();
 		for (unsigned i = 0; i < gamelist.size(); i++) {
 			if (IsPrivateGameId(gamelist[i].name))

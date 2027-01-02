@@ -2,9 +2,9 @@
 
 #include <algorithm>
 #include <charconv>
-#include <cstdio>
 #include <cstring>
 #include <istream>
+#include <memory>
 #include <utility>
 
 #include <asio/streambuf.hpp>
@@ -20,9 +20,9 @@
 #include "utils/format.hpp"
 #include "utils/language.h"
 #include "utils/log.hpp"
-#include "utils/paths.h"
 #include "utils/str_cat.hpp"
 #ifdef __3DS__
+#include "platform/ctr/connect.hpp"
 #include "platform/ctr/network_progress.hpp"
 #include "platform/ctr/sockets.hpp"
 #endif
@@ -32,7 +32,8 @@ namespace devilution::net {
 namespace {
 
 constexpr uint16_t DefaultPort = 6113;
-constexpr uint32_t RequestTimeout = 12000;
+/** For each step: connecting, and then receiving the answer. */
+constexpr uint32_t RequestTimeout = 20000;
 constexpr size_t TokenLength = 16;
 constexpr size_t MaxAnswerSize = 64 * 1024;
 
@@ -134,35 +135,27 @@ public:
 			Finish(_("The server address is not valid."));
 			return;
 		}
-		socket.async_connect(endpoint, [self = shared_from_this()](asio::error_code error) {
-			if (self->done)
-				return;
 #ifdef __3DS__
-			// An immediate failure may come from the system's non-blocking connect: try a plain one on a new socket.
-			if (error && SDL_GetTicks() - self->started_ < 2000) {
-				self->firstConnectError_ = error.value();
-				// Kept on the SD card: the cause is still unknown, and the plain connect below hides it.
-				if (FILE *file = std::fopen((paths::PrefPath() + "online.txt").c_str(), "w"); file != nullptr) {
-					std::fprintf(file, "async_connect %d %s after %u ms\n", error.value(), error.message().c_str(), static_cast<unsigned>(SDL_GetTicks() - self->started_));
-					std::fclose(file);
-				}
-				asio::error_code ignored;
-				self->socket.close(ignored);
-				asio::ip::tcp::endpoint endpoint; // the 3DS headers do not allow capturing it
-				ParseAddress(CurrentHellsgateServer().address, endpoint);
-				self->socket.open(endpoint.protocol(), error);
-				if (!error)
-					self->socket.connect(endpoint, error);
-			}
-#endif
-			if (!self->Failed(error))
+		connector_ = std::make_unique<CtrConnector>(socket, endpoint, started_);
+#else
+		socket.async_connect(endpoint, [self = shared_from_this()](const asio::error_code &connectError) {
+			if (!self->Failed(connectError))
 				self->Connected();
 		});
+#endif
 	}
 
-	/** Gives up if the server takes too long. */
-	void CheckTimeout()
+	/** Advances the connection, and gives up if the server takes too long. */
+	void Update()
 	{
+#ifdef __3DS__
+		if (asio::error_code connectError; !done && connector_ != nullptr && connector_->Poll(SDL_GetTicks(), connectError)) {
+			firstConnectError_ = connectError ? connector_->firstError : 0;
+			connector_ = nullptr;
+			if (!Failed(connectError))
+				Connected();
+		}
+#endif
 		if (!done && SDL_GetTicks() - started_ >= RequestTimeout)
 			Finish(StrCat(_("The server does not respond."), "\n", Details({})));
 	}
@@ -207,6 +200,7 @@ private:
 	void Connected()
 	{
 		step_ = "greeting";
+		started_ = SDL_GetTicks();
 		asio::async_read_until(socket, input_, '\n', [self = shared_from_this()](const asio::error_code &readError, size_t) {
 			if (!self->Failed(readError))
 				self->SendCommand();
@@ -299,6 +293,9 @@ private:
 	/** What was being waited for, shown with connection errors. */
 	std::string_view step_ = "connect";
 	int firstConnectError_ = 0;
+#ifdef __3DS__
+	std::unique_ptr<CtrConnector> connector_;
+#endif
 	uint32_t started_ = 0;
 	std::string webPort_;
 	std::string output_;
@@ -313,7 +310,7 @@ void WaitForRequest(asio::io_context &ioc, HellsgateRequest &request)
 	while (!request.done) {
 		ioc.restart();
 		ioc.poll();
-		request.CheckTimeout();
+		request.Update();
 #ifdef __3DS__
 		CtrPumpNetworkProgress();
 #endif
@@ -491,7 +488,7 @@ void hellsgate_client::UpdateRoomList()
 {
 	lobbyIoc_.restart();
 	lobbyIoc_.poll();
-	listRequest_->CheckTimeout();
+	listRequest_->Update();
 	if (!listRequest_->done)
 		return;
 	const std::shared_ptr<HellsgateRequest> request = std::exchange(listRequest_, nullptr);
