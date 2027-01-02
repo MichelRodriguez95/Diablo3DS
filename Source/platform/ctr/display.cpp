@@ -7,7 +7,9 @@
 #include <citro3d.h>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 
 namespace devilution {
@@ -394,6 +396,8 @@ void DrawTopFrame(const TopFrame &frame)
 enum class TopWorkerState : uint8_t { NotStarted, Running, Unavailable };
 TopWorkerState topWorkerState = TopWorkerState::NotStarted;
 bool topBusy = false; // game thread only
+Thread topWorker = nullptr;
+std::atomic_bool topWorkerStop { false };
 LightEvent topStart;
 LightEvent topDone;
 TopFrame topFrame;
@@ -404,6 +408,8 @@ void TopWorkerMain(void *)
 {
 	while (true) {
 		LightEvent_Wait(&topStart);
+		if (topWorkerStop.load(std::memory_order_acquire))
+			return;
 		DrawTopFrame(topFrame);
 		LightEvent_Signal(&topDone);
 	}
@@ -425,8 +431,13 @@ bool StartTopWorker()
 		if (R_SUCCEEDED(APT_CheckNew3DS(&isNew3ds)) && isNew3ds) {
 			LightEvent_Init(&topStart, RESET_ONESHOT);
 			LightEvent_Init(&topDone, RESET_ONESHOT);
-			if (threadCreate(TopWorkerMain, nullptr, 16 * 1024, 0x18, 2, true) != nullptr)
+			topWorkerStop.store(false, std::memory_order_release);
+			topWorker = threadCreate(TopWorkerMain, nullptr, 16 * 1024, 0x18, 2, false);
+			if (topWorker != nullptr) {
 				topWorkerState = TopWorkerState::Running;
+				static const int registered = atexit(CTR_StopFramePresenter);
+				(void)registered;
+			}
 		}
 	}
 	return topWorkerState == TopWorkerState::Running;
@@ -664,6 +675,19 @@ void CTR_SetHudOverlay(const CtrHudOverlay &overlay)
 void CTR_WaitFramePresenter()
 {
 	WaitTopIdle();
+}
+
+void CTR_StopFramePresenter()
+{
+	WaitTopIdle();
+	if (topWorker == nullptr)
+		return;
+	topWorkerStop.store(true, std::memory_order_release);
+	LightEvent_Signal(&topStart);
+	threadJoin(topWorker, U64_MAX);
+	threadFree(topWorker);
+	topWorker = nullptr;
+	topWorkerState = TopWorkerState::NotStarted;
 }
 
 void CTR_InvalidateFramePresenter()

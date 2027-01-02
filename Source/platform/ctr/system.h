@@ -13,3 +13,5 @@ void ctr_sys_shutdown();
 
 // Called after the SDK event pump returns, never from an APT hook.
 void ctr_process_resume();
+/** Whether the system wants the game to close. True at most ten times per second, until it does close. */
+bool ctr_take_close_request();

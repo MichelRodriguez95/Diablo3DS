@@ -52,6 +52,8 @@ void CTR_ConfigureFramePresenter(bool dualScreen);
 bool CTR_PresentFrame(const SDL_Surface *surface);
 /** @brief Waits for the worker to finish with the top screen. Call before closing the display. */
 void CTR_WaitFramePresenter();
+/** @brief Ends the worker. The next present starts it again. */
+void CTR_StopFramePresenter();
 void CTR_InvalidateFramePresenter();
 
 } // namespace devilution

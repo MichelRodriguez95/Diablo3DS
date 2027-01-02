@@ -41,6 +41,10 @@ inline bool PollEvent(SDL_Event *event)
 #endif
 #ifdef __3DS__
 	ctr_process_resume();
+	if (!result && ctr_take_close_request()) {
+		event->type = SDL_QUIT;
+		return true;
+	}
 #endif
 	if (result) {
 		UnlockControllerState(*event);

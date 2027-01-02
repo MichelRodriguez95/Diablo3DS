@@ -40,11 +40,16 @@ bool nativePresenterSynchronized=true,screensConfigured=true,worldFramePending=t
 int topWaits=0;void WaitTopIdle(){topWaits++;}
 '''+fn('Source/controls/game_controls.cpp','void Reset3DSInputAfterResume(')+fn('Source/platform/ctr/display.cpp','void CTR_InvalidateFramePresenter(')+fn('Source/controls/plrctrls.cpp','struct RightStickAccumulator {')+';\n}\n'+r'''
 using namespace devilution;
+using u64=uint64_t;bool closing=false;bool aptShouldClose(){return closing;}u64 clockMs=5000;u64 osGetTime(){return clockMs;}
 std::atomic_bool ResumePending{false};std::atomic_uint ResumeCount{0};
 enum APT_HookType{APTHOOK_ONSUSPEND,APTHOOK_ONSLEEP,APTHOOK_ONRESTORE,APTHOOK_ONWAKEUP,APTHOOK_ONEXIT};
 void ctr_lcd_backlight_on(){}void ctr_lcd_backlight_off(){}
-'''+fn('Source/platform/ctr/system.cpp','void ctr_process_resume(')+fn('Source/platform/ctr/system.cpp','void aptHookFunc(')+r'''
+'''+fn('Source/platform/ctr/system.cpp','void ctr_process_resume(')+fn('Source/platform/ctr/system.cpp','bool ctr_take_close_request(')+fn('Source/platform/ctr/system.cpp','void aptHookFunc(')+r'''
 int main(){
+ // A screen that discards the request does not lose it, and its loop still ends.
+ check(!ctr_take_close_request());closing=true;
+ for(int screen=0;screen<5;screen++){int seen=0;while(ctr_take_close_request())seen++;check(seen==1);clockMs+=100;}
+ closing=false;check(!ctr_take_close_request());
  ctr_process_resume();check(releaseCalls==0);
  aptHookFunc(APTHOOK_ONSLEEP,nullptr);check(releaseCalls==0);
  for(unsigned i=1;i<=1000;i++) {

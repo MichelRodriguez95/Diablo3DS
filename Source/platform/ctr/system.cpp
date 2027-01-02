@@ -56,6 +56,20 @@ void ctr_process_resume()
 	devilution::LogInfo("3DS wake/restore {}: input and frame state restored", ResumeCount.load());
 }
 
+bool ctr_take_close_request()
+{
+	// SDL reports it only once. Loading and connection screens discard events,
+	// and then the game stayed alive behind a HOME Menu that believed it closed.
+	static u64 lastReport = 0;
+	if (!aptShouldClose())
+		return false;
+	const u64 now = osGetTime();
+	if (now - lastReport < 100)
+		return false;
+	lastReport = now;
+	return true;
+}
+
 void aptHookFunc(APT_HookType hookType, void *param)
 {
 	switch (hookType) {

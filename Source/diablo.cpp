@@ -1441,6 +1441,12 @@ void ApplicationInit()
 	// The flames burn for two turns; the first picture stays while the rest of the game loads.
 	for (int frame = 0; frame < 2 * CtrLogoFrames; ++frame) {
 		const uint32_t started = SDL_GetTicks();
+		// Answer the system (HOME, sleep, close) from the first picture on.
+		SDL_Event event;
+		while (SDL_PollEvent(&event)) {
+			if (event.type == SDL_QUIT)
+				diablo_quit(0);
+		}
 		Draw3DSLoadingScreen(GlobalBackBuffer(), frame % CtrLogoFrames);
 		RenderPresent();
 		const uint32_t elapsed = SDL_GetTicks() - started;
@@ -1583,7 +1589,7 @@ void DiabloDeinit()
 	if (was_archives_init)
 		init_cleanup();
 #ifdef __3DS__
-	CTR_WaitFramePresenter();
+	CTR_StopFramePresenter();
 #endif
 	if (was_window_init)
 		dx_cleanup(); // Cleanup SDL surfaces stuff, so we have to do it before SDL_Quit().

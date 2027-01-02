@@ -20,11 +20,12 @@ struct SDL_PixelFormat { uint8_t BitsPerPixel; };
 struct SDL_Surface { int w, h, pitch; void *pixels; SDL_PixelFormat *format; };
 ''',
     '3ds.h': '''#pragma once
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
 #include <thread>
-using u8=uint8_t; using u16=uint16_t; using u32=uint32_t; using s64=int64_t; using Result=int;
+using u8=uint8_t; using u16=uint16_t; using u32=uint32_t; using s64=int64_t; using u64=uint64_t; using Result=int;
 #define R_SUCCEEDED(r) ((r)>=0)
 enum GSPGPU_FramebufferFormat { GSP_RGBA8_OES, GSP_BGR8_OES, GSP_RGB565_OES };
 enum gfxScreen_t { GFX_TOP, GFX_BOTTOM };
@@ -47,11 +48,15 @@ struct LightEvent { std::mutex m; std::condition_variable c; bool set=false; };
 inline void LightEvent_Init(LightEvent *e,int) { e->set=false; }
 inline void LightEvent_Signal(LightEvent *e) { { std::lock_guard<std::mutex> l(e->m); e->set=true; } e->c.notify_one(); }
 inline void LightEvent_Wait(LightEvent *e) { std::unique_lock<std::mutex> l(e->m); e->c.wait(l,[&]{return e->set;}); e->set=false; }
-using Thread=void *;
-inline Thread threadCreate(void (*fn)(void *),void *arg,size_t,int,int core,bool) {
-    if (core!=2) return nullptr;
-    std::thread(fn,arg).detach(); return reinterpret_cast<Thread>(1);
+constexpr u64 U64_MAX=UINT64_MAX;
+using Thread=std::thread *;
+inline std::atomic_int liveThreads{0};
+inline Thread threadCreate(void (*fn)(void *),void *arg,size_t,int,int core,bool detached) {
+    if (core!=2 || detached) return nullptr;
+    return new std::thread([=]{ ++liveThreads; fn(arg); --liveThreads; });
 }
+inline Result threadJoin(Thread t,u64) { t->join(); return 0; }
+inline void threadFree(Thread t) { delete t; }
 ''',
     'citro3d.h': '''#pragma once
 constexpr int C3D_FRAME_SYNCDRAW=1, C3D_FRAME_NONBLOCK=4, GX_CMDLIST_FLUSH=2;
@@ -189,7 +194,13 @@ int main(int argc,char **) {
     // SDL's own route gets the normal screen mode back.
     CTR_ConfigureFramePresenter(false);
     check(!CTR_PresentFrame(&surface) && !wide);
-    std::_Exit(0); // the worker never ends, as on the console
+    // The worker ends when asked to, as often as needed, and starts again with the next picture.
+    for (int i=0;i<20;++i) {
+        CTR_StopFramePresenter(); CTR_StopFramePresenter(); check(liveThreads==0);
+        CTR_ConfigureFramePresenter(true); const int before=top.swaps; present();
+        check(top.swaps==before+1 && liveThreads==(isNew ? 1 : 0));
+    }
+    return 0; // the exit handler ends the last one
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
